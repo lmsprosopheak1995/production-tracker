@@ -2,32 +2,40 @@
 /* ---------- Sidebar menu ---------- */
 function sbItems(cn){
  return [
-  {h:"ទំព័រ"},
+  {h:"ទំព័រដើម"},
+  {i:"📊",t:"Dashboard",tab:"dsh"},
+  {h:"ផលិតកម្ម"},
   {i:"🏭",t:"កំពុងផលិត",tab:"run",n:cn.run},
   {i:"⏳",t:"រង់ចាំផលិត",tab:"oth",n:cn.oth},
   {i:"✅",t:"បញ្ចប់",tab:"end",n:cn.end},
+  {h:"តាមដាន"},
   {i:"📈",t:"តាមដាន Line",tab:"mon",n:cn.mon,warn:1},
-  {i:"🗓",t:"Gantt ខ្សែពេល",tab:"gnt"},
-  {i:"📊",t:"Dashboard",tab:"dsh"},
   {i:"📋",t:"កត់ត្រាប្រចាំថ្ងៃ",tab:"day"},
   {h:"ទិន្នន័យ"},
   {i:"⬆",t:"Upload Template",a:"$('fi').click()",pr:1},
-  {i:"📦",t:"Archive ប្រចាំខែ",a:"openArch()"},
-  {i:"📅",t:"ថ្ងៃឈប់",a:"dh2.showModal();showH()"},
-  {h:"របាយការណ៍"},
-  {i:"📊",t:"Excel",a:"xlsx()"},
-  {i:"🖨",t:"Print",a:"window.print()"},
-  {i:"🖨",t:"Print តាម Line",a:"printReport(lineGroups(),tod())"},
+  {tg:1},
+  {m:1,i:"🗓",t:"Gantt ខ្សែពេល",tab:"gnt"},
+  {m:1,i:"📦",t:"Archive ប្រចាំខែ",a:"openArch()"},
+  {m:1,i:"📅",t:"ថ្ងៃឈប់",a:"dh2.showModal();showH()"},
+  {m:1,i:"📊",t:"Excel",a:"xlsx()"},
+  {m:1,i:"🖨",t:"Print",a:"window.print()"},
+  {m:1,i:"🖨",t:"Print តាម Line",a:"printReport(lineGroups(),tod())"},
+  {m:1,i:"⚙",t:"ជួរឈរ",a:"showCols();cv.showModal()"},
   {h:"ប្រព័ន្ធ"},
-  {i:"⚙",t:"ជួរឈរ",a:"showCols();cv.showModal()"},
   {i:"🌓",t:"Dark / Light",a:"toggleTheme()"}
  ];
 }
+let sbCn=null;
+function sbMore(){try{localStorage.setItem("prod_sb_more",ls("prod_sb_more")==="1"?"0":"1")}catch(e){}if(sbCn)renderSidebar(sbCn)}
 function renderSidebar(cn){
  const sb=$("sb");if(!sb)return;
+ sbCn=cn;
+ const its=sbItems(cn),nMore=its.filter(x=>x.m).length,moreOpen=ls("prod_sb_more")==="1"||tab==="gnt";
  sb.innerHTML=`<div class="sbh"><span class="lb"><b>🏭 ផលិតកម្ម</b></span><button type="button" class="sbc" onclick="sbToggle()" title="បង្រួម / ពង្រីក Menu" aria-label="Toggle menu">☰</button></div>`
-  +sbItems(cn).map(x=>{
+  +its.map(x=>{
    if(x.h)return `<h6><span>${x.h}</span></h6>`;
+   if(x.tg)return `<button type="button" class="sbi sbmore" onclick="sbMore()" title="ម៉ឺនុយបន្ថែម" aria-expanded="${moreOpen}"><span class="ic">⋯</span><span class="lb">ម៉ឺនុយបន្ថែម</span><span class="nb">${moreOpen?"▴":"▾ "+nMore}</span></button>`;
+   if(x.m&&!moreOpen)return "";
    const act=x.tab?`setTab('${x.tab}')`:x.a,on=x.tab&&x.tab===tab,n=x.n;
    return `<button type="button" class="sbi${on?" on":""}${x.pr?" pr":""}" onclick="${act};sbClose()" title="${esc(x.t)}"><span class="ic">${x.i}</span><span class="lb">${esc(x.t)}</span>${n!=null?`<span class="nb${x.warn&&n>0?" wn":""}">${n}</span>`:""}</button>`;
   }).join("")

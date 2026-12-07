@@ -4,7 +4,7 @@
   const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvZHB5amZ6YWtjZWxnbXlpbnp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTU0MjQsImV4cCI6MjExMjE3MTQyNH0.DheHifmwe3eijU0lPamPYiww-GXKhwEPCCUhqxFSqzA';
   const supa = supabase.createClient(SB_URL, SB_KEY);
   const T = 'app_data';
-  const synced = k => /^prod/.test(k) && !/^prod_(prev|ui|sc_v2|tg|emode)/.test(k);
+  const synced = k => /^prod/.test(k) && !/^prod_(prev|ui|sc_v2|tg|emode|sb)/.test(k);
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
   const getD = () => { try { return JSON.parse(localStorage.getItem('cloud_dirty') || '[]'); } catch (e) { return []; } };
   const setD = a => _set.call(localStorage, 'cloud_dirty', JSON.stringify(a));
