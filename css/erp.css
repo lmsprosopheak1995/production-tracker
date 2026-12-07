@@ -25,8 +25,14 @@ h1{font-size:1.3rem;letter-spacing:.2px;padding:0 0 0 12px;border-left:4px solid
 .sb button.sbi{color:var(--sbtx);transition:background .15s,color .15s}
 .sb button.sbi:hover{background:rgba(255,255,255,.08);color:#fff}
 .sb button.sbi.on{background:linear-gradient(90deg,#2563eb,#3b82f6);color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(37,99,235,.4)}
-.sb button.sbi.pr{background:#2563eb;color:#fff;font-weight:600;margin-top:4px}
-.sb button.sbi.pr:hover{background:#1d4ed8}
+.sb button.sbi.pr{background:linear-gradient(90deg,#16a34a,#22c55e);color:#fff;font-weight:600;margin:4px 8px 6px;box-shadow:0 3px 10px rgba(22,163,74,.35)}
+.sb button.sbi.pr:hover{filter:brightness(1.08);background:linear-gradient(90deg,#16a34a,#22c55e);color:#fff}
+.sb button.sbi:focus-visible{outline:2px solid #60a5fa;outline-offset:-2px;background:rgba(255,255,255,.08)}
+.sb button.sbi:focus:not(:focus-visible){background:transparent}
+.sb button.sbi.on:focus:not(:focus-visible){background:linear-gradient(90deg,#2563eb,#3b82f6)}
+.sb h6{margin:18px 0 4px;padding-bottom:4px}
+.sb h6 span{display:block;border-bottom:1px solid rgba(255,255,255,.07);padding-bottom:6px}
+body.sbmin .sb h6 span{border:0}
 .sb .nb{background:rgba(255,255,255,.12);color:#e2e8f0;font-weight:600}
 .sb button.sbi.on .nb{background:rgba(255,255,255,.28);color:#fff}
 .sb .nb.wn{background:#dc2626;color:#fff}
