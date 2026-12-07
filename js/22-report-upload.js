@@ -1,0 +1,366 @@
+/* 📥 Upload Excel របាយការណ៍ផលិតកម្មប្រចាំថ្ងៃ (Daily Report) — មុខងារដាច់ដោយឡែក
+   - អាន Excel ទ្រង់ទ្រាយ «生产汇总 / 裁剪 / 领裁片 / 缝纫 / 整烫 / 包装 / 次品 / 剩余 / 绣花»
+   - មិនប៉ះពាល់ rows / daily / Archive ចាស់ទេ · រក្សាទុកដោយឡែកក្នុង localStorage key: prod_rpt
+   - បើកពីម៉ឺនុយចំហៀង «Upload Daily Report» (openRpt()) */
+(function () {
+  const KEY = 'prod_rpt';
+  const PR = [['cut', 'Cutting កាត់'], ['tcp', 'Take Cutting Piece'], ['sew', 'Sewing ដេរ'], ['iron', 'Ironing អ៊ុត'], ['pack', 'Packing វេចខ្ចប់'], ['rej', 'Reject ខូច'], ['rem', 'Remaining សល់']];
+  const PN = Object.fromEntries(PR);
+  const SZMAX = 9;
+  let list = [], cur = null, saved = false, view = 'sum', fp = 'sew', fc = '', fl = '', dlg = null, fileEl = null, mTxt = '', mBad = false, mT = null;
+
+  const N = v => +v || 0;
+  const F = v => N(v).toLocaleString();
+  const E = s => esc(s);
+  const pctS = (a, b) => (b ? Math.round(a / b * 100) + '%' : '–');
+  const short = c => String(c || '').replace(/\s*[\u4e00-\u9fff]+\s*$/, '') || String(c || '');
+  const S = v => (v == null ? '' : String(v)).trim();
+
+  function iso(v) {
+    if (typeof v === 'number' && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
+    if (v instanceof Date && !isNaN(v)) return ymd(v);
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(S(v));
+    return m ? m[0] : '';
+  }
+
+  /* ---------- ស្គាល់ប្រភេទសន្លឹក ---------- */
+  function kind(n) {
+    const s = S(n);
+    if (/领裁片|cutting\s*piece/i.test(s)) return 'tcp';
+    if (/裁剪|^cutting/i.test(s)) return 'cut';
+    if (/缝纫|sewing/i.test(s)) return 'sew';
+    if (/整烫|ironing/i.test(s)) return 'iron';
+    if (/包装|packing/i.test(s)) return 'pack';
+    if (/次品|inferior|reject/i.test(s)) return 'rej';
+    if (/剩余|remain/i.test(s)) return 'rem';
+    if (/绣花|emb|print/i.test(s)) return 'emb';
+    if (/汇总|total/i.test(s)) return 'tot';
+    return '';
+  }
+
+  /* ---------- អានសន្លឹកដំណើរការ (ជាប្លុកៗ ម្ដងមួយ Color, ទទឹង 12 ជួរឈរ) ---------- */
+  function parseProc(a) {
+    const res = { blocks: [] };
+    const sr = a.findIndex(r => r && r.some(c => S(c).includes('SIZE')));
+    if (sr < 1) return res;
+    const hr = a.findIndex((r, i) => i > sr && r && /Date/.test(S(r[0])));
+    if (hr < 0) return res;
+    const pr = a.findIndex((r, i) => i > sr && i < hr && r && /PLAN|PALN/i.test(S(r[0])));
+    const starts = [];
+    a[sr].forEach((v, c) => { if (S(v).includes('SIZE')) starts.push(c); });
+    const info = a[sr - 1] || [];
+    starts.forEach(c => {
+      const color = S(info[c + 8]);
+      const ct = S(info[c + 2]);
+      if (!color || !ct || ct === '0') return; /* រំលងប្លុកទទេ (Template មាន 22 ប្លុក) */
+      const idx = [], lab = [];
+      for (let k = 0; k < SZMAX; k++) {
+        const v = a[sr][c + 2 + k];
+        if (v != null && S(v) !== '' && S(v) !== '0') { idx.push(k); lab.push(S(v)); }
+      }
+      const plan = idx.map(k => (pr >= 0 ? N(a[pr][c + 2 + k]) : 0));
+      const data = [];
+      for (let i = hr + 1; i < a.length; i++) {
+        const r = a[i]; if (!r) continue;
+        const d = iso(r[c]); if (!d) continue;
+        const q = idx.map(k => N(r[c + 2 + k])), t = q.reduce((x, y) => x + y, 0);
+        if (!t) continue;
+        data.push({ d, l: S(r[c + 1]), q, t });
+      }
+      res.blocks.push({ color, factory: S(info[c]), contract: S(info[c + 2]), style: S(info[c + 4]), po: S(info[c + 6]), desc: S(info[c + 11]), lab, plan, data });
+    });
+    return res;
+  }
+
+  /* ---------- អានសន្លឹក ប៉ាក់ & ព្រីន (ផ្ញើចេញ / ទទួលមកវិញ) ---------- */
+  function parseEmb(a) {
+    const out = { send: [], recv: [] };
+    const hr = a.findIndex(r => r && r.some(c => S(c) === 'ITEM'));
+    if (hr < 0) return out;
+    a[hr].forEach((v, c) => {
+      if (S(v) !== 'ITEM') return;
+      const idx = [], lab = [];
+      for (let k = 0; k < SZMAX; k++) {
+        const x = a[hr][c + 4 + k];
+        if (x != null && S(x) !== '' && S(x) !== '0' && S(x) !== 'TOTAL') { idx.push(k); lab.push(S(x)); }
+      }
+      const title = S((a[hr - 1] || [])[c + 12]);
+      for (let i = hr + 1; i < a.length; i++) {
+        const r = a[i]; if (!r) continue;
+        const d = iso(r[c + 2]); if (!d) continue;
+        const q = {}; let t = 0;
+        idx.forEach((k, j) => { const n = N(r[c + 4 + k]); q[lab[j]] = n; t += n; });
+        if (!t) continue;
+        const recv = /收回|recv|receiv/i.test(title) || /收回/.test(S(r[c]));
+        out[recv ? 'recv' : 'send'].push({ c: S(r[c + 1]), d, o: S(r[c + 3]), q, t });
+      }
+    });
+    return out;
+  }
+
+  /* ---------- សង់ report ពី Workbook ---------- */
+  function build(wb, fname) {
+    const rp = { id: '', contract: '', style: '', po: '', factory: '', desc: '', file: fname, at: Date.now(), upd: '', sz: [], col: [], proc: {}, emb: { send: [], recv: [] } };
+    const addSz = l => l.forEach(x => { if (!rp.sz.includes(x)) rp.sz.push(x); });
+    const cm = new Map();
+    let found = 0;
+    wb.SheetNames.forEach(n => {
+      const k = kind(n); if (!k) return;
+      const a = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null });
+      if (k === 'tot') { const f = (a[0] || []).find(v => typeof v === 'number' && v > 20000); if (f) rp.upd = iso(f); return; }
+      if (k === 'emb') {
+        const e = parseEmb(a); rp.emb.send = e.send; rp.emb.recv = e.recv;
+        [...e.send, ...e.recv].forEach(x => addSz(Object.keys(x.q)));
+        return;
+      }
+      const pr = parseProc(a);
+      if (!pr.blocks.length) return;
+      found++;
+      rp.proc[k] = [];
+      pr.blocks.forEach(b => {
+        if (!rp.contract && b.contract) { rp.contract = b.contract; rp.style = b.style; rp.po = b.po; rp.factory = b.factory; rp.desc = b.desc; }
+        addSz(b.lab);
+        if (!cm.has(b.color)) cm.set(b.color, { color: b.color, plan: {}, planT: 0 });
+        const c = cm.get(b.color);
+        if (!c.planT) { b.lab.forEach((l, i) => { c.plan[l] = b.plan[i]; }); c.planT = b.plan.reduce((x, y) => x + y, 0); }
+        b.data.forEach(e => {
+          const q = {}; b.lab.forEach((l, i) => { q[l] = e.q[i]; });
+          rp.proc[k].push({ c: b.color, d: e.d, l: e.l, q, t: e.t });
+        });
+      });
+      rp.proc[k].sort((x, y) => x.d.localeCompare(y.d) || String(x.l).localeCompare(String(y.l), undefined, { numeric: true }));
+    });
+    if (!found) return null;
+    rp.col = [...cm.values()];
+    rp.id = (rp.contract || fname) + '|' + rp.style;
+    return rp;
+  }
+
+  /* ---------- ផលបូក ---------- */
+  const sumP = (rp, p, c) => (rp.proc[p] || []).reduce((s, e) => s + (!c || e.c === c ? e.t : 0), 0);
+  const sumE = (rp, d, c) => (rp.emb[d] || []).reduce((s, e) => s + (!c || e.c === c ? e.t : 0), 0);
+  const planT = (rp, c) => rp.col.reduce((s, x) => s + (!c || x.color === c ? x.planT : 0), 0);
+
+  /* ---------- រក្សាទុក ---------- */
+  function load() { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); list = Array.isArray(a) ? a : []; } catch (e) { list = []; } }
+  function save() {
+    if (!cur) return;
+    const i = list.findIndex(x => x.id === cur.id);
+    if (i >= 0 && !confirm('មានរបាយការណ៍ ' + cur.contract + ' / ' + cur.style + ' ក្នុងប្រព័ន្ធរួចហើយ។ ជំនួសដោយថ្មី?')) return;
+    const nl = list.slice(); if (i >= 0) nl[i] = cur; else nl.push(cur);
+    try { localStorage.setItem(KEY, JSON.stringify(nl)); } catch (e) { say('រក្សាទុកមិនបាន (browser ពេញ) — សូមលុបរបាយការណ៍ចាស់ៗ', 1); return; }
+    list = nl; saved = true; draw(); say('រក្សាទុករួច · ' + cur.contract + ' / ' + cur.style);
+  }
+  function del() {
+    if (!cur || !saved) return;
+    if (!confirm('លុបរបាយការណ៍ ' + cur.contract + ' / ' + cur.style + ' ចេញពីប្រព័ន្ធ? (ទិន្នន័យ Contract ក្នុងតារាងមិនប៉ះពាល់)')) return;
+    const nl = list.filter(x => x.id !== cur.id);
+    try { localStorage.setItem(KEY, JSON.stringify(nl)); } catch (e) { say('លុបមិនបាន', 1); return; }
+    list = nl; cur = nl[0] || null; saved = !!cur; draw(); say('លុបរួច');
+  }
+
+  /* ---------- អាន File ---------- */
+  function readFile(f) {
+    if (!f) return;
+    if (typeof XLSX === 'undefined') { say('Library Excel (SheetJS) មិនទាន់ផ្ទុក — ត្រូវការអ៊ីនធឺណិត', 1); return; }
+    const rd = new FileReader();
+    rd.onerror = () => say('អាន File មិនបាន', 1);
+    rd.onload = () => {
+      try {
+        const wb = XLSX.read(new Uint8Array(rd.result), { type: 'array' });
+        const rp = build(wb, f.name);
+        if (!rp) { say('មិនឃើញសន្លឹក Daily Report (Cutting / Sewing / Ironing ...) ក្នុង File នេះ', 1); return; }
+        cur = rp; saved = false; view = 'sum'; fc = ''; fl = '';
+        fp = rp.proc.sew ? 'sew' : Object.keys(rp.proc)[0];
+        draw();
+        const n = Object.values(rp.proc).reduce((s, a) => s + a.length, 0);
+        say('អានរួច · ' + rp.col.length + ' Color · ' + n + ' ជួរទិន្នន័យ — ចុច 💾 រក្សាទុក ដើម្បីរក្សា');
+      } catch (err) { console.error(err); say('អាន File មិនបាន៖ ' + err.message, 1); }
+    };
+    rd.readAsArrayBuffer(f);
+  }
+
+  /* ---------- UI ---------- */
+  function css() {
+    if (document.getElementById('rpStyle')) return;
+    const s = document.createElement('style'); s.id = 'rpStyle';
+    s.textContent =
+      '#rptDlg{border:0;padding:0;margin:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:var(--bg,#f3f4f6);color:var(--tx,inherit)}' +
+      '#rptDlg[open]{display:flex;flex-direction:column}' +
+      '#rptDlg .rp-h{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;background:var(--card,#fff);border-bottom:1px solid var(--bd,#ddd);font-weight:700;font-size:1.05rem}' +
+      '#rptDlg .rp-b{flex:1;overflow:auto;padding:16px 20px}' +
+      '#rptDlg .rp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}' +
+      '#rptDlg .rp-bar select{height:34px}' +
+      '#rptDlg .rp-msg{min-height:20px;margin-bottom:8px;font-size:.85rem}' +
+      '#rptDlg .rp-p{color:var(--mut);font-size:.72rem}' +
+      '#rptDlg .rp-hint{color:var(--mut);font-size:.78rem}' +
+      '#rptDlg .rp-empty{border:2px dashed var(--bd,#ccc);border-radius:12px;padding:46px 20px;text-align:center;color:var(--mut)}' +
+      '#rptDlg td.l,#rptDlg th.l{text-align:left}' +
+      '#rptDlg table{min-width:0}' +
+      '#rptDlg .rp-w{overflow:auto;max-height:62vh}';
+    document.head.appendChild(s);
+  }
+  function mk() {
+    if (dlg) return;
+    css();
+    dlg = document.createElement('dialog'); dlg.id = 'rptDlg';
+    dlg.innerHTML = '<div class="rp-h"><span>📥 Upload Excel · Daily Report ផលិតកម្ម</span><button type="button" data-a="close">បិទ</button></div><div class="rp-b"></div>' +
+      '<input type="file" accept=".xlsx,.xls" hidden>';
+    document.body.appendChild(dlg);
+    fileEl = dlg.querySelector('input[type=file]');
+    fileEl.addEventListener('change', () => { readFile(fileEl.files[0]); fileEl.value = ''; });
+    dlg.addEventListener('dragover', e => e.preventDefault());
+    dlg.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) readFile(f); });
+    dlg.addEventListener('click', e => {
+      const t = e.target.closest('[data-a]'); if (!t) return;
+      const a = t.dataset.a;
+      if (a === 'close') dlg.close();
+      else if (a === 'pick') fileEl.click();
+      else if (a === 'save') save();
+      else if (a === 'del') del();
+      else if (a === 'v') { view = t.dataset.v; draw(); }
+    });
+    dlg.addEventListener('change', e => {
+      const t = e.target, f = t.dataset && t.dataset.f; if (!f) return;
+      if (f === 'open') { const x = list.find(r => r.id === t.value); if (x) { cur = x; saved = true; view = 'sum'; fc = fl = ''; fp = x.proc.sew ? 'sew' : Object.keys(x.proc)[0]; draw(); } }
+      else if (f === 'col') { fc = t.value; draw(); }
+      else if (f === 'line') { fl = t.value; draw(); }
+      else if (f === 'proc') { fp = t.value; fl = ''; draw(); }
+    });
+  }
+  function say(t, bad) {
+    mTxt = t || ''; mBad = !!bad;
+    const el = dlg && dlg.querySelector('.rp-msg'); if (!el) return;
+    el.textContent = mTxt; el.style.color = bad ? 'var(--bad,#c00)' : 'var(--ok,#157f5b)';
+    clearTimeout(mT); if (t && !bad) mT = setTimeout(() => { mTxt = ''; el.textContent = ''; }, 6000);
+  }
+
+  function bar() {
+    const opts = list.map(x => `<option value="${E(x.id)}"${saved && cur && cur.id === x.id ? ' selected' : ''}>${E(x.contract)} · ${E(x.style)}</option>`).join('');
+    return '<div class="rp-bar"><button type="button" class="p" data-a="pick">⬆ Upload Excel</button>' +
+      (list.length ? `<select data-f="open"><option value="">📂 របាយការណ៍ដែលបានរក្សាទុក (${list.length})</option>${opts}</select>` : '') +
+      (cur && !saved ? '<button type="button" class="p" data-a="save">💾 រក្សាទុក</button><span class="pill oth">មិនទាន់រក្សាទុក</span>' : '') +
+      (cur && saved ? '<button type="button" data-a="del">🗑 លុបរបាយការណ៍នេះ</button>' : '') +
+      '<span class="rp-hint">ឬអូស File .xlsx មកទីនេះ · ទិន្នន័យនេះដាច់ដោយឡែកពីតារាង Contract</span></div>';
+  }
+  function head(rp) {
+    const ds = []; Object.values(rp.proc).forEach(a => a.forEach(e => ds.push(e.d))); ds.sort();
+    const card = (v, t) => `<div><b style="font-size:.95rem;word-break:break-all">${E(v || '–')}</b><span>${t}</span></div>`;
+    return '<div class="sum">' + card(rp.contract, 'Contract') + card(rp.style, 'Style') + card(rp.po, 'PO / Country') + card(rp.factory, 'Factory') +
+      card(ds.length ? fd(ds[0]) + ' → ' + fd(ds[ds.length - 1]) : '', 'ថ្ងៃទិន្នន័យ') + card(rp.upd ? fd(rp.upd) : '', 'Update (Excel)') + card(rp.file, 'File') + '</div>';
+  }
+  function tabs(rp) {
+    const T = [['sum', 'សង្ខេប'], ['daily', 'តាមថ្ងៃ'], ['line', 'តាម Line'], ['det', 'រាយលម្អិត'], ['size', 'តាម Size']];
+    if (rp.emb.send.length || rp.emb.recv.length) T.push(['emb', 'ប៉ាក់ / ព្រីន']);
+    T.push(['cmp', 'ប្រៀបធៀបតារាង Contract']);
+    return '<div class="rp-bar">' + T.map(([k, n]) => `<button type="button" class="${view === k ? 'p' : ''}" data-a="v" data-v="${k}">${n}</button>`).join('') + '</div>';
+  }
+  function filt(rp, o) {
+    let h = '';
+    if (o.p) h += '<select data-f="proc">' + PR.filter(([k]) => rp.proc[k]).map(([k, n]) => `<option value="${k}"${fp === k ? ' selected' : ''}>${E(n)}</option>`).join('') + '</select>';
+    if (o.c) h += '<select data-f="col"><option value="">Color ទាំងអស់</option>' + rp.col.map(c => `<option value="${E(c.color)}"${fc === c.color ? ' selected' : ''}>${E(short(c.color))}</option>`).join('') + '</select>';
+    if (o.l) {
+      const ls = [...new Set((rp.proc[fp] || []).map(e => e.l))].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+      h += '<select data-f="line"><option value="">' + (fp === 'cut' ? 'Table' : 'Line') + ' ទាំងអស់</option>' + ls.map(l => `<option value="${E(l)}"${fl === l ? ' selected' : ''}>${E(l)}</option>`).join('') + '</select>';
+    }
+    return h ? '<div class="rp-bar">' + h + '</div>' : '';
+  }
+  const tbl = (hd, bd) => `<div class="wrap rp-w"><table><thead><tr>${hd}</tr></thead><tbody>${bd}</tbody></table></div>`;
+
+  /* ---------- ទិដ្ឋភាព ---------- */
+  function vSum(rp) {
+    const P = ['cut', 'tcp', 'sew', 'iron', 'pack', 'rej', 'rem'].filter(k => rp.proc[k]);
+    const hasE = rp.emb.send.length || rp.emb.recv.length;
+    const pT = planT(rp), card = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
+    const cards = '<div class="sum">' + card(F(pT), 'Order Plan សរុប') + ['cut', 'tcp', 'sew', 'iron', 'pack'].filter(k => rp.proc[k]).map(k => { const v = sumP(rp, k); return card(F(v) + ' · ' + pctS(v, pT), PN[k]); }).join('') + '</div>';
+    const line = (label, c, plan, tot) => `<tr${tot ? ' style="font-weight:700"' : ''}><td class="l" title="${E(c || '')}">${E(label)}</td><td>${F(plan)}</td>` +
+      P.map(k => { const v = sumP(rp, k, c); const pc = ['rej', 'rem'].includes(k) ? '' : `<small class="rp-p"> ${pctS(v, plan)}</small>`; return `<td>${F(v)}${pc}</td>`; }).join('') +
+      (hasE ? `<td>${F(sumE(rp, 'send', c))}</td><td>${F(sumE(rp, 'recv', c))}</td>` : '') + '</tr>';
+    const hd = '<th class="l">Color</th><th>Plan</th>' + P.map(k => `<th>${E(PN[k])}</th>`).join('') + (hasE ? '<th>ប៉ាក់/ព្រីន ផ្ញើ</th><th>ទទួល</th>' : '');
+    return cards + tbl(hd, rp.col.map(c => line(short(c.color), c.color, c.planT)).join('') + line('សរុប', null, pT, 1));
+  }
+  function vDaily(rp) {
+    const P = ['cut', 'tcp', 'sew', 'iron', 'pack', 'rej'].filter(k => rp.proc[k]);
+    const m = new Map();
+    P.forEach(k => rp.proc[k].forEach(e => { if (fc && e.c !== fc) return; if (!m.has(e.d)) m.set(e.d, {}); m.get(e.d)[k] = (m.get(e.d)[k] || 0) + e.t; }));
+    const ds = [...m.keys()].sort(), tot = {};
+    const bd = ds.map(d => `<tr><td class="l">${fd(d)}</td>${P.map(k => { const v = m.get(d)[k] || 0; tot[k] = (tot[k] || 0) + v; return `<td>${v ? F(v) : '–'}</td>`; }).join('')}</tr>`).join('');
+    return filt(rp, { c: 1 }) + tbl('<th class="l">ថ្ងៃ</th>' + P.map(k => `<th>${E(PN[k])}</th>`).join(''), bd + `<tr style="font-weight:700"><td class="l">សរុប</td>${P.map(k => `<td>${F(tot[k])}</td>`).join('')}</tr>`) +
+      '<div class="rp-hint" style="margin-top:6px">ចំណាំ៖ Cutting រាប់តាមថ្ងៃកាត់ · ផ្សេងទៀតរាប់តាមថ្ងៃកត់ត្រា</div>';
+  }
+  function vLine(rp) {
+    const P = ['tcp', 'sew', 'iron', 'pack', 'rej'].filter(k => rp.proc[k]);
+    const m = new Map();
+    P.forEach(k => rp.proc[k].forEach(e => { if (fc && e.c !== fc) return; if (!m.has(e.l)) m.set(e.l, {}); m.get(e.l)[k] = (m.get(e.l)[k] || 0) + e.t; }));
+    const ls = [...m.keys()].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true })), tot = {};
+    const bd = ls.map(l => `<tr><td class="l">Line ${E(l)}</td>${P.map(k => { const v = m.get(l)[k] || 0; tot[k] = (tot[k] || 0) + v; return `<td>${v ? F(v) : '–'}</td>`; }).join('')}</tr>`).join('');
+    return filt(rp, { c: 1 }) + tbl('<th class="l">Line</th>' + P.map(k => `<th>${E(PN[k])}</th>`).join(''), bd + `<tr style="font-weight:700"><td class="l">សរុប</td>${P.map(k => `<td>${F(tot[k])}</td>`).join('')}</tr>`);
+  }
+  function vDet(rp) {
+    const a = (rp.proc[fp] || []).filter(e => (!fc || e.c === fc) && (!fl || e.l === fl));
+    const tot = a.reduce((s, e) => s + e.t, 0), sz = rp.sz;
+    const bd = a.map(e => `<tr><td class="l">${fd(e.d)}</td><td>${E(e.l)}</td><td class="l" title="${E(e.c)}">${E(short(e.c))}</td>${sz.map(z => `<td>${e.q[z] ? F(e.q[z]) : '–'}</td>`).join('')}<td><b>${F(e.t)}</b></td></tr>`).join('');
+    const sums = sz.map(z => `<td>${F(a.reduce((s, e) => s + N(e.q[z]), 0))}</td>`).join('');
+    return filt(rp, { p: 1, c: 1, l: 1 }) + tbl(`<th class="l">ថ្ងៃ</th><th>${fp === 'cut' ? 'Table' : 'Line'}</th><th class="l">Color</th>${sz.map(z => `<th>${E(z)}</th>`).join('')}<th>Total</th>`,
+      bd + `<tr style="font-weight:700"><td class="l" colspan="3">សរុប (${a.length} ជួរ)</td>${sums}<td>${F(tot)}</td></tr>`);
+  }
+  function vSize(rp) {
+    const sz = rp.sz, cols = rp.col.filter(c => !fc || c.color === fc);
+    let bd = '';
+    cols.forEach(c => {
+      const act = {}; sz.forEach(z => { act[z] = 0; });
+      (rp.proc[fp] || []).forEach(e => { if (e.c === c.color) sz.forEach(z => { act[z] += N(e.q[z]); }); });
+      const aT = sz.reduce((s, z) => s + act[z], 0), nm = `<td class="l" rowspan="3" title="${E(c.color)}">${E(short(c.color))}</td>`;
+      bd += `<tr>${nm}<td class="l">Plan</td>${sz.map(z => `<td>${F(c.plan[z])}</td>`).join('')}<td>${F(c.planT)}</td></tr>` +
+        `<tr><td class="l">${E(PN[fp])}</td>${sz.map(z => `<td>${F(act[z])}</td>`).join('')}<td><b>${F(aT)}</b></td></tr>` +
+        `<tr><td class="l">ខ្វះ-លើស</td>${sz.map(z => { const d = act[z] - N(c.plan[z]); return `<td class="${d < 0 ? 'neg' : 'ok'}">${d > 0 ? '+' : ''}${F(d)}</td>`; }).join('')}<td class="${aT - c.planT < 0 ? 'neg' : 'ok'}">${aT - c.planT > 0 ? '+' : ''}${F(aT - c.planT)}</td></tr>`;
+    });
+    return filt(rp, { p: 1, c: 1 }) + tbl(`<th class="l">Color</th><th class="l"></th>${sz.map(z => `<th>${E(z)}</th>`).join('')}<th>Total</th>`, bd);
+  }
+  function vEmb(rp) {
+    const cs = rp.col.map(c => c.color);
+    [...rp.emb.send, ...rp.emb.recv].forEach(e => { if (!cs.includes(e.c)) cs.push(e.c); });
+    const sum = cs.map(c => { const s = sumE(rp, 'send', c), r = sumE(rp, 'recv', c); return `<tr><td class="l" title="${E(c)}">${E(short(c))}</td><td>${F(s)}</td><td>${F(r)}</td><td class="${s - r > 0 ? 'neg' : 'ok'}">${F(s - r)}</td></tr>`; }).join('');
+    const S1 = sumE(rp, 'send'), R1 = sumE(rp, 'recv');
+    const recs = [...rp.emb.send.map(e => ['ផ្ញើ', e]), ...rp.emb.recv.map(e => ['ទទួល', e])].sort((x, y) => x[1].d.localeCompare(y[1].d));
+    const det = recs.map(([t, e]) => `<tr><td class="l">${t}</td><td class="l">${fd(e.d)}</td><td>${E(e.o)}</td><td class="l" title="${E(e.c)}">${E(short(e.c))}</td><td>${F(e.t)}</td></tr>`).join('');
+    return tbl('<th class="l">Color</th><th>ផ្ញើចេញ</th><th>ទទួលមកវិញ</th><th>នៅសល់ខាងក្រៅ</th>', sum + `<tr style="font-weight:700"><td class="l">សរុប</td><td>${F(S1)}</td><td>${F(R1)}</td><td>${F(S1 - R1)}</td></tr>`) +
+      '<div style="font-weight:600;margin:14px 0 6px">កំណត់ត្រា</div>' + tbl('<th class="l">ប្រភេទ</th><th class="l">ថ្ងៃ</th><th>D/O</th><th class="l">Color</th><th>Total</th>', det);
+  }
+  function vCmp(rp) {
+    const k = S(rp.contract).toLowerCase();
+    const m = (typeof rows !== 'undefined' ? rows : []).filter(r => S(r.ut).toLowerCase() === k);
+    if (!k || !m.length) return `<div class="rp-empty">មិនមាន Contract «${E(rp.contract)}» ក្នុងតារាងចម្បងទេ<br><small>ប្រៀបធៀបបានតែពេល UT/Contract No ក្នុងតារាង ដូចលេខ Contract ក្នុង Excel</small></div>`;
+    const sum = f => m.reduce((s, r) => s + N(r[f]), 0);
+    const bd = m.map(r => `<tr><td>${E(r.line)}</td><td class="l">${E(r.style)}</td><td>${F(r.plan)}</td><td>${F(r.inq)}</td><td>${r.cut === '' || r.cut == null ? '–' : F(r.cut)}</td><td>${r.sew === '' || r.sew == null ? '–' : F(r.sew)}</td></tr>`).join('');
+    const row = (n, a, b) => `<tr><td class="l">${n}</td><td>${F(a)}</td><td>${F(b)}</td><td class="${a - b < 0 ? 'neg' : a - b > 0 ? 'ok' : ''}">${a - b > 0 ? '+' : ''}${F(a - b)}</td></tr>`;
+    return '<div style="font-weight:600;margin-bottom:6px">ជួរក្នុងតារាងចម្បង (' + m.length + ')</div>' +
+      tbl('<th>Line</th><th class="l">Style</th><th>Order Plan</th><th>Input QTY</th><th>Cuttable</th><th>Sewing</th>', bd + `<tr style="font-weight:700"><td class="l" colspan="2">សរុប</td><td>${F(sum('plan'))}</td><td>${F(sum('inq'))}</td><td>${F(sum('cut'))}</td><td>${F(sum('sew'))}</td></tr>`) +
+      '<div style="font-weight:600;margin:14px 0 6px">តារាង vs Excel Daily Report</div>' +
+      tbl('<th class="l"></th><th>តារាង</th><th>Excel</th><th>ផ្សេងគ្នា</th>', row('Cuttable ↔ Cutting', sum('cut'), sumP(rp, 'cut')) + row('Sewing ↔ Sewing', sum('sew'), sumP(rp, 'sew'))) +
+      '<div class="rp-hint" style="margin-top:6px">ប្រៀបធៀបតែប៉ុណ្ណោះ — មិនកែទិន្នន័យក្នុងតារាងទេ</div>';
+  }
+
+  function draw() {
+    if (!dlg) return;
+    const b = dlg.querySelector('.rp-b');
+    let h = '<div class="rp-msg"></div>' + bar();
+    if (!cur) h += '<div class="rp-empty"><div style="font-size:2rem">📥</div><b>ចុច «⬆ Upload Excel» ឬអូស File មកទីនេះ</b><br>File Daily Report ដែលមានសន្លឹក Cutting · Take Cutting Piece · Sewing · Ironing · Packing<br><small>ទិន្នន័យនឹងមិនជាន់ទិន្នន័យ Contract ក្នុងតារាងទេ</small></div>';
+    else {
+      h += head(cur) + tabs(cur);
+      const V = { sum: vSum, daily: vDaily, line: vLine, det: vDet, size: vSize, emb: vEmb, cmp: vCmp };
+      h += (V[view] || vSum)(cur);
+    }
+    b.innerHTML = h;
+    say(mTxt, mBad);
+  }
+
+  window.openRpt = function () {
+    mk(); load();
+    if (!cur && list.length) { cur = list[0]; saved = true; fp = cur.proc.sew ? 'sew' : Object.keys(cur.proc)[0]; }
+    else if (cur && saved) { const x = list.find(r => r.id === cur.id); if (!x) { cur = list[0] || null; saved = !!cur; } }
+    draw();
+    if (!dlg.open) dlg.showModal();
+  };
+  window.rptBuild = build; /* សម្រាប់តេស្ត */
+})();
