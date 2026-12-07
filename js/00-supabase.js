@@ -72,7 +72,9 @@
       '#cloudSet::backdrop{background:rgba(0,0,0,.5)}' +
       '#cloudSet .cs-h{flex:none;background:var(--card,#fff);display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid rgba(128,128,128,.25);font-weight:700;font-size:1.05rem}' +
       '#cloudSet .cs-x{border:0;background:none;font-size:20px;cursor:pointer;color:inherit}' +
-      '#cloudSet .cs-b{flex:1;overflow:auto;width:100%;max-width:560px;margin:0 auto;box-sizing:border-box;padding:20px;display:flex;flex-direction:column;gap:16px}' +
+      '#cloudSet .cs-b{flex:1;overflow:auto;width:100%;max-width:1200px;margin:0 auto;box-sizing:border-box;padding:20px;display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:16px}' +
+      '#cloudSet .cs-s{flex:1 1 280px;box-sizing:border-box}' +
+      '#cloudSet button.cs-d{flex:1 1 100%}' +
       '#cloudSet .cs-s{background:var(--card,#fff);border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:12px 14px}' +
       '#cloudSet .cs-t{font-size:.78rem;opacity:.65;margin-bottom:6px;font-weight:600}' +
       '#cloudSet .cs-r{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;margin:3px 0}' +
