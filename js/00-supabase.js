@@ -72,23 +72,58 @@
   }
 
   function showLogin(msg) {
+    if (!document.getElementById('clStyle')) {
+      const st = document.createElement('style');
+      st.id = 'clStyle';
+      st.textContent =
+        '#cloudLogin{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Kantumruy Pro",system-ui,sans-serif;background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 55%,#38bdf8 100%)}' +
+        '#cloudLogin .cl-card{width:100%;max-width:380px;background:#fff;color:#0f172a;border-radius:18px;padding:32px 28px;box-shadow:0 20px 50px rgba(0,0,0,.3);text-align:center}' +
+        '#cloudLogin .cl-logo{width:68px;height:68px;margin:0 auto 12px;border-radius:50%;background:#eff6ff;display:flex;align-items:center;justify-content:center;font-size:34px}' +
+        '#cloudLogin h2{margin:0 0 4px;font-size:1.25rem}' +
+        '#cloudLogin .cl-sub{margin:0 0 22px;color:#64748b;font-size:.85rem}' +
+        '#cloudLogin label{display:block;text-align:left;font-size:.8rem;font-weight:600;margin:0 0 5px;color:#334155}' +
+        '#cloudLogin .cl-f{margin-bottom:14px;text-align:left}' +
+        '#cloudLogin input{box-sizing:border-box;width:100%;padding:11px 13px;font:inherit;font-size:.95rem;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;outline:none;transition:border-color .15s,box-shadow .15s}' +
+        '#cloudLogin input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.18)}' +
+        '#cloudLogin .cl-pw{position:relative}' +
+        '#cloudLogin .cl-pw input{padding-right:44px}' +
+        '#cloudLogin .cl-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:18px;padding:6px}' +
+        '#cloudLogin .cl-btn{width:100%;margin-top:6px;padding:12px;font:inherit;font-weight:700;font-size:1rem;color:#fff;background:#2563eb;border:0;border-radius:10px;cursor:pointer;transition:background .15s}' +
+        '#cloudLogin .cl-btn:hover{background:#1d4ed8}' +
+        '#cloudLogin .cl-btn:disabled{opacity:.6;cursor:wait}' +
+        '#cloudLogin .cl-err{min-height:20px;margin-top:12px;color:#dc2626;font-size:.82rem}';
+      document.head.appendChild(st);
+    }
     const o = document.createElement('div');
     o.id = 'cloudLogin';
-    o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center';
-    o.innerHTML = '<div style="background:#fff;padding:24px;border-radius:10px;width:300px;display:flex;flex-direction:column;gap:10px">' +
-      '<b style="font-size:16px">ចូលប្រើប្រាស់</b>' +
-      '<input id="clE" type="text" autocapitalize="none" placeholder="ឈ្មោះអ្នកប្រើ" style="padding:8px">' +
-      '<input id="clP" type="password" placeholder="ពាក្យសម្ងាត់" style="padding:8px">' +
-      '<button id="clB" style="padding:8px">ចូល</button>' +
-      '<div id="clM" style="color:#c00;font-size:12px">' + (msg || '') + '</div></div>';
+    o.innerHTML =
+      '<div class="cl-card">' +
+        '<div class="cl-logo">🏭</div>' +
+        '<h2>ប្រព័ន្ធតាមដានផែនការផលិតកម្ម</h2>' +
+        '<p class="cl-sub">សូមចូលដើម្បីបន្ត</p>' +
+        '<div class="cl-f"><label for="clE">ឈ្មោះអ្នកប្រើ</label>' +
+          '<input id="clE" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="បញ្ចូលឈ្មោះអ្នកប្រើ"></div>' +
+        '<div class="cl-f"><label for="clP">ពាក្យសម្ងាត់</label>' +
+          '<div class="cl-pw"><input id="clP" type="password" autocomplete="current-password" placeholder="បញ្ចូលពាក្យសម្ងាត់">' +
+          '<button type="button" class="cl-eye" id="clV" aria-label="បង្ហាញពាក្យសម្ងាត់">👁</button></div></div>' +
+        '<button type="button" class="cl-btn" id="clB">ចូល</button>' +
+        '<div class="cl-err" id="clM">' + (msg || '') + '</div>' +
+      '</div>';
     document.body.appendChild(o);
+    const E = o.querySelector('#clE'), P = o.querySelector('#clP'), B = o.querySelector('#clB'), M = o.querySelector('#clM');
+    o.querySelector('#clV').onclick = () => { P.type = P.type === 'password' ? 'text' : 'password'; };
     const go = async () => {
-      const { error } = await supa.auth.signInWithPassword({ email: (v => v.includes('@') ? v : v + '@production.local')(o.querySelector('#clE').value.trim().toLowerCase()), password: o.querySelector('#clP').value });
-      if (error) o.querySelector('#clM').textContent = 'ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ';
+      const u = E.value.trim().toLowerCase();
+      if (!u || !P.value) { M.textContent = 'សូមបញ្ចូលឈ្មោះអ្នកប្រើ និងពាក្យសម្ងាត់'; return; }
+      B.disabled = true; B.textContent = 'កំពុងចូល...'; M.textContent = '';
+      const { error } = await supa.auth.signInWithPassword({ email: u.includes('@') ? u : u + '@production.local', password: P.value });
+      if (error) { M.textContent = 'ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ'; B.disabled = false; B.textContent = 'ចូល'; P.select(); }
       else { o.remove(); start(); }
     };
-    o.querySelector('#clB').onclick = go;
-    o.querySelector('#clP').onkeydown = e => { if (e.key === 'Enter') go(); };
+    B.onclick = go;
+    E.onkeydown = e => { if (e.key === 'Enter') P.focus(); };
+    P.onkeydown = e => { if (e.key === 'Enter') go(); };
+    setTimeout(() => E.focus(), 50);
   }
 
   async function start() {
