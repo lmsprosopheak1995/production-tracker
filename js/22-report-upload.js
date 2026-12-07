@@ -7,7 +7,7 @@
   const PR = [['cut', 'Cutting កាត់'], ['tcp', 'Take Cutting Piece'], ['sew', 'Sewing ដេរ'], ['iron', 'Ironing អ៊ុត'], ['pack', 'Packing វេចខ្ចប់'], ['rej', 'Reject ខូច'], ['rem', 'Remaining សល់']];
   const PN = Object.fromEntries(PR);
   const SZMAX = 9;
-  let ap = { sew: true, cut: false }, list = [], cur = null, saved = false, view = 'sum', fp = 'sew', fc = '', fl = '', dlg = null, fileEl = null, mTxt = '', mBad = false, mT = null;
+  let ap = { sew: true, cut: false, size: true }, szRow = -1, szP = 'sew', szDlg = null, list = [], cur = null, saved = false, view = 'sum', fp = 'sew', fc = '', fl = '', dlg = null, fileEl = null, mTxt = '', mBad = false, mT = null;
 
   const N = v => +v || 0;
   const F = v => N(v).toLocaleString();
@@ -195,9 +195,12 @@
       '#rptDlg .rp-p{color:var(--mut);font-size:.72rem}' +
       '#rptDlg .rp-hint{color:var(--mut);font-size:.78rem}' +
       '#rptDlg .rp-empty{border:2px dashed var(--bd,#ccc);border-radius:12px;padding:46px 20px;text-align:center;color:var(--mut)}' +
-      '#rptDlg td.l,#rptDlg th.l{text-align:left}' +
-      '#rptDlg table{min-width:0}' +
-      '#rptDlg .rp-w{overflow:auto;max-height:62vh}';
+      '#rptDlg td.l,#rptDlg th.l,#rptSz td.l,#rptSz th.l{text-align:left}' +
+      '#rptDlg table,#rptSz table{min-width:0}' +
+      '#rptDlg .rp-w,#rptSz .rp-w{overflow:auto;max-height:62vh}' +
+      '#rptSz .rp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}' +
+      '#rptSz .rp-empty{border:2px dashed var(--bd,#ccc);border-radius:12px;padding:30px 16px;text-align:center;color:var(--mut)}' +
+      '#rptSz .rp-hint{color:var(--mut);font-size:.78rem}';
     document.head.appendChild(s);
   }
   function mk() {
@@ -219,6 +222,7 @@
       else if (a === 'save') save();
       else if (a === 'del') del();
       else if (a === 'apply') applyRows();
+      else if (a === 'sz') window.rptSize(+t.dataset.i);
       else if (a === 'v') { view = t.dataset.v; draw(); }
     });
     dlg.addEventListener('change', e => {
@@ -226,6 +230,7 @@
       if (f === 'open') { const x = list.find(r => r.id === t.value); if (x) { cur = x; saved = true; view = 'sum'; fc = fl = ''; fp = x.proc.sew ? 'sew' : Object.keys(x.proc)[0]; draw(); } }
       else if (f === 'apsew') { ap.sew = t.checked; draw(); }
       else if (f === 'apcut') { ap.cut = t.checked; draw(); }
+      else if (f === 'apsize') { ap.size = t.checked; draw(); }
       else if (f === 'col') { fc = t.value; draw(); }
       else if (f === 'line') { fl = t.value; draw(); }
       else if (f === 'proc') { fp = t.value; fl = ''; draw(); }
@@ -307,19 +312,20 @@
     return filt(rp, { p: 1, c: 1, l: 1 }) + tbl(`<th class="l">ថ្ងៃ</th><th>${fp === 'cut' ? 'Table' : 'Line'}</th><th class="l">Color</th>${sz.map(z => `<th>${E(z)}</th>`).join('')}<th>Total</th>`,
       bd + `<tr style="font-weight:700"><td class="l" colspan="3">សរុប (${a.length} ជួរ)</td>${sums}<td>${F(tot)}</td></tr>`);
   }
-  function vSize(rp) {
-    const sz = rp.sz, cols = rp.col.filter(c => !fc || c.color === fc);
+  function sizeTbl(rp, p, fcol) {
+    const sz = rp.sz, cols = rp.col.filter(c => !fcol || c.color === fcol);
     let bd = '';
     cols.forEach(c => {
       const act = {}; sz.forEach(z => { act[z] = 0; });
-      (rp.proc[fp] || []).forEach(e => { if (e.c === c.color) sz.forEach(z => { act[z] += N(e.q[z]); }); });
+      (rp.proc[p] || []).forEach(e => { if (e.c === c.color) sz.forEach(z => { act[z] += N(e.q[z]); }); });
       const aT = sz.reduce((s, z) => s + act[z], 0), nm = `<td class="l" rowspan="3" title="${E(c.color)}">${E(short(c.color))}</td>`;
       bd += `<tr>${nm}<td class="l">Plan</td>${sz.map(z => `<td>${F(c.plan[z])}</td>`).join('')}<td>${F(c.planT)}</td></tr>` +
-        `<tr><td class="l">${E(PN[fp])}</td>${sz.map(z => `<td>${F(act[z])}</td>`).join('')}<td><b>${F(aT)}</b></td></tr>` +
+        `<tr><td class="l">${E(PN[p])}</td>${sz.map(z => `<td>${F(act[z])}</td>`).join('')}<td><b>${F(aT)}</b></td></tr>` +
         `<tr><td class="l">ខ្វះ-លើស</td>${sz.map(z => { const d = act[z] - N(c.plan[z]); return `<td class="${d < 0 ? 'neg' : 'ok'}">${d > 0 ? '+' : ''}${F(d)}</td>`; }).join('')}<td class="${aT - c.planT < 0 ? 'neg' : 'ok'}">${aT - c.planT > 0 ? '+' : ''}${F(aT - c.planT)}</td></tr>`;
     });
-    return filt(rp, { p: 1, c: 1 }) + tbl(`<th class="l">Color</th><th class="l"></th>${sz.map(z => `<th>${E(z)}</th>`).join('')}<th>Total</th>`, bd);
+    return tbl(`<th class="l">Color</th><th class="l"></th>${sz.map(z => `<th>${E(z)}</th>`).join('')}<th>Total</th>`, bd);
   }
+  function vSize(rp) { return filt(rp, { p: 1, c: 1 }) + sizeTbl(rp, fp, fc); }
   function vEmb(rp) {
     const cs = rp.col.map(c => c.color);
     [...rp.emb.send, ...rp.emb.recv].forEach(e => { if (!cs.includes(e.c)) cs.push(e.c); });
@@ -332,6 +338,7 @@
   }
   /* ---------- Apply ទៅតារាង Contract ---------- */
   const lineSum = (rp, p, l) => { const a = (rp.proc[p] || []).filter(e => S(e.l) === l); return { has: a.length > 0, v: a.reduce((s, e) => s + e.t, 0) }; };
+  const szOf = (rp, p, l) => { const o = {}; (rp.proc[p] || []).forEach(e => { if (S(e.l) !== l) return; Object.keys(e.q).forEach(z => { o[z] = (o[z] || 0) + N(e.q[z]); }); }); return o; };
   function cmpPlan(rp) {
     const k = S(rp.contract).toLowerCase(), idx = [];
     (typeof rows !== 'undefined' ? rows : []).forEach((r, i) => { if (k && S(r.ut).toLowerCase() === k) idx.push(i); });
@@ -348,7 +355,7 @@
     const bd = P.items.map(x => {
       const r = rows[x.i], hasCut = r.cut !== '' && r.cut != null;
       const note = x.dup ? '<span class="neg">⚠ Line ជាន់គ្នា — រំលង</span>' : !x.s.has && !x.c.has ? '<span class="rp-p">គ្មានទិន្នន័យ Line នេះ</span>' : (r.al ? '<span class="rp-p">មានកំណត់ត្រាចែក Sewing</span>' : '✓');
-      return `<tr><td>${E(r.line)}</td><td class="l">${E(r.style)}</td><td>${hasCut ? F(r.cut) : '–'}</td><td>${x.c.has ? F(x.c.v) : '–'}</td><td>${F(r.sew)}</td><td>${x.s.has ? F(x.s.v) : '–'}</td>${x.s.has ? dif(x.s.v, N(r.sew)) : '<td>–</td>'}<td class="l">${note}</td></tr>`;
+      return `<tr><td>${E(r.line)}</td><td class="l">${E(r.style)}</td><td>${hasCut ? F(r.cut) : '–'}</td><td>${x.c.has ? F(x.c.v) : '–'}</td><td>${F(r.sew)}</td><td>${x.s.has ? F(x.s.v) : '–'}</td>${x.s.has ? dif(x.s.v, N(r.sew)) : '<td>–</td>'}<td class="l">${note} <button type="button" data-a="sz" data-i="${x.i}" title="មើល Size">📐</button></td></tr>`;
     }).join('');
     const orph = P.orphan.length ? `<div class="rp-hint" style="margin-top:6px;color:var(--warn,#b45309)">⚠ Line ក្នុង Excel ដែលគ្មានជួរ Contract នេះក្នុងតារាង (នឹងមិន Apply)៖ ${P.orphan.map(([l, v]) => 'Line ' + E(l) + ' (' + F(v) + ')').join(' · ')}</div>` : '';
     return '<div style="font-weight:600;margin-bottom:6px">ជួរក្នុងតារាងចម្បង ធៀបនឹង Excel (តាម Line)</div>' +
@@ -357,6 +364,7 @@
       '<b>✅ Apply ទៅតារាង៖</b>' +
       `<label style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-f="apsew"${ap.sew ? ' checked' : ''}> Sewing ← Sewing របស់ Line នោះ</label>` +
       `<label style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-f="apcut"${ap.cut ? ' checked' : ''}> Cuttable ← Take Cutting Piece របស់ Line នោះ</label>` +
+      `<label style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-f="apsize"${ap.size ? ' checked' : ''}> 📐 រក្សា Size ក្នុងជួរ</label>` +
       '<button type="button" class="p" data-a="apply">Apply</button></div>' +
       '<div class="rp-hint" style="margin-top:6px">ជួរណាមាន Line ជាន់គ្នា ឬគ្មានទិន្នន័យ Line នោះក្នុង Excel នឹងត្រូវរំលង (មិនសរសេរជាន់ 0) · អាចចុច ↩ ត្រឡប់ ក្នុងទំព័រចម្បង</div>';
   }
@@ -369,7 +377,14 @@
       const r = rows[x.i], o = { i: x.i };
       if (ap.sew && x.s.has && N(r.sew) !== x.s.v) o.sew = x.s.v;
       if (ap.cut && x.c.has && N(r.cut) !== x.c.v) o.cut = x.c.v;
-      if ('sew' in o || 'cut' in o) ch.push(o);
+      if (ap.size) {
+        const nz = {};
+        if (ap.sew && x.s.has) nz.sew = szOf(cur, 'sew', x.l);
+        if (ap.cut && x.c.has) nz.tcp = szOf(cur, 'tcp', x.l);
+        const od = r.sz || {};
+        if (Object.keys(nz).some(k => JSON.stringify(nz[k]) !== JSON.stringify(od[k]))) o.sz = nz;
+      }
+      if ('sew' in o || 'cut' in o || 'sz' in o) ch.push(o);
     });
     if (!ch.length) { say('គ្មានអ្វីត្រូវ Apply ទេ (តម្លៃដូចគ្នារួចហើយ ឬគ្មានទិន្នន័យ Line)', 1); return; }
     const al = ch.filter(o => 'sew' in o && rows[o.i].al).length;
@@ -377,9 +392,11 @@
     let t = 'Apply ទៅ ' + ch.length + ' ជួរ (Contract ' + cur.contract + ')?';
     if (al) t += '\n⚠ ' + al + ' ជួរមានកំណត់ត្រាចែក Sewing — Sewing នឹងជំនួសដោយតម្លៃ Excel ហើយកំណត់ត្រាចែកមិនត្រូវកែ';
     if (over) t += '\n⚠ ' + over + ' ជួរ Sewing លើស Cuttable';
+    const nsz = ch.filter(o => 'sz' in o).length;
+    if (nsz) t += '\n📐 រក្សា Size ក្នុង ' + nsz + ' ជួរ';
     if (!confirm(t)) return;
     setPrev();
-    ch.forEach(o => { const r = rows[o.i]; if ('sew' in o) r.sew = o.sew; if ('cut' in o) r.cut = o.cut; });
+    ch.forEach(o => { const r = rows[o.i]; if ('sew' in o) r.sew = o.sew; if ('cut' in o) r.cut = o.cut; if ('sz' in o) r.sz = { ...(r.sz || {}), ...o.sz, at: tod() }; });
     persist(); render();
     draw(); say('Apply រួច ' + ch.length + ' ជួរ · ចុច ↩ ត្រឡប់ ក្នុងទំព័រចម្បង ប្រសិនបើចង់យកមកវិញ');
   }
@@ -397,6 +414,40 @@
     b.innerHTML = h;
     say(mTxt, mBad);
   }
+
+
+  /* ---------- មើល Size របស់ជួរ Contract (ចុចលើ Contract ក្នុងតារាងចម្បង) · មិនកែទិន្នន័យ ---------- */
+  function szHtml() {
+    const r = rows[szRow]; if (!r) return '<div class="rp-empty">រកមិនឃើញជួរ</div>';
+    load();
+    const k = S(r.ut).toLowerCase(), l = S(r.line);
+    const rp = cur && S(cur.contract).toLowerCase() === k ? cur : list.find(x => S(x.contract).toLowerCase() === k);
+    let h = '';
+    if (rp) {
+      const sz = rp.sz, PS = ['tcp', 'sew', 'iron', 'pack', 'rej'].filter(p => rp.proc[p]);
+      const bd = PS.map(p => { const o = szOf(rp, p, l), t = sz.reduce((s, z) => s + N(o[z]), 0); return `<tr><td class="l">${E(PN[p])}</td>${sz.map(z => `<td>${o[z] ? F(o[z]) : '–'}</td>`).join('')}<td><b>${F(t)}</b></td></tr>`; }).join('');
+      h += `<div style="font-weight:600;margin-bottom:6px">Line ${E(l)} · ${E(r.ut)} (ពី Excel${cur === rp && !saved ? ' · មិនទាន់រក្សាទុក' : ''})</div>` + tbl(`<th class="l"></th>${sz.map(z => `<th>${E(z)}</th>`).join('')}<th>Total</th>`, bd);
+      h += '<div style="font-weight:600;margin:14px 0 6px">Contract ទាំងមូល (គ្រប់ Line) ធៀបនឹង Plan</div><div class="rp-bar"><select data-f="szp">' + PR.filter(([p]) => rp.proc[p]).map(([p, n]) => `<option value="${p}"${szP === p ? ' selected' : ''}>${E(n)}</option>`).join('') + '</select></div>' + sizeTbl(rp, szP, '');
+    } else if (r.sz && (r.sz.sew || r.sz.tcp)) {
+      const labs = [...new Set([...Object.keys(r.sz.sew || {}), ...Object.keys(r.sz.tcp || {})])];
+      const row = (n, o) => o ? `<tr><td class="l">${n}</td>${labs.map(z => `<td>${o[z] ? F(o[z]) : '–'}</td>`).join('')}<td><b>${F(labs.reduce((s, z) => s + N(o[z]), 0))}</b></td></tr>` : '';
+      h += `<div style="font-weight:600;margin-bottom:6px">Line ${E(l)} · ${E(r.ut)} (Size ដែលបានរក្សាទុក${r.sz.at ? ' · ' + fd(r.sz.at) : ''})</div>` + tbl(`<th class="l"></th>${labs.map(z => `<th>${E(z)}</th>`).join('')}<th>Total</th>`, row('Take Cutting Piece', r.sz.tcp) + row('Sewing', r.sz.sew));
+      h += '<div class="rp-hint" style="margin-top:6px">មិនមាន Daily Report នៃ Contract នេះក្នុងប្រព័ន្ធ — បង្ហាញតែ Size ដែលបាន Apply ពីមុន</div>';
+    } else h = `<div class="rp-empty">មិនទាន់មានទិន្នន័យ Size សម្រាប់ Contract «${E(r.ut)}»<br><small>Upload Daily Report នៃ Contract នេះ រួច Apply ដើម្បីរក្សា Size</small></div>`;
+    return h;
+  }
+  window.rptSize = function (i) {
+    css(); szRow = i;
+    if (!szDlg) {
+      szDlg = document.createElement('dialog'); szDlg.id = 'rptSz'; szDlg.style.cssText = 'max-width:920px;width:96%';
+      szDlg.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>📐 Size ពី Daily Report</b><button type="button" data-a="x">បិទ</button></div><div class="rp-b2"></div>';
+      document.body.appendChild(szDlg);
+      szDlg.addEventListener('click', e => { if (e.target.closest('[data-a="x"]')) szDlg.close(); });
+      szDlg.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.f === 'szp') { szP = e.target.value; szDlg.querySelector('.rp-b2').innerHTML = szHtml(); } });
+    }
+    szDlg.querySelector('.rp-b2').innerHTML = szHtml();
+    if (!szDlg.open) szDlg.showModal();
+  };
 
   window.openRpt = function () {
     mk(); load();

@@ -18,6 +18,7 @@ function cleanRow(r){
  if(r.al&&typeof r.al==="object"&&!Array.isArray(r.al)){const a={};for(const d of Object.keys(r.al)){const n=Math.round(Number(r.al[d]));if(DRE.test(d)&&Number.isFinite(n)&&n>0)a[d]=n}if(Object.keys(a).length)o.al=a}
  const ad=(Array.isArray(r.adj)?r.adj:[]).filter(x=>x&&typeof x==="object"&&DRE.test(String(x.d))&&["cut","sew","inq"].includes(x.k)).map(x=>({d:String(x.d),t:/^\d{2}:\d{2}$/.test(String(x.t))?String(x.t):"",k:x.k,a:N(x.a),b:N(x.b),s:x.s==="f"?"f":"e"})).slice(-300);
  if(ad.length)o.adj=ad;
+ if(r.sz&&typeof r.sz==="object"&&!Array.isArray(r.sz)){const z={};for(const k of["sew","tcp"]){const m=r.sz[k];if(m&&typeof m==="object"&&!Array.isArray(m)){const q={};for(const l of Object.keys(m)){const n=Math.round(Number(m[l]));if(l.length<=8&&Number.isFinite(n)&&n>=0)q[l]=n}if(Object.keys(q).length)z[k]=q}}if(Object.keys(z).length){if(DRE.test(String(r.sz.at||"")))z.at=String(r.sz.at);o.sz=z}}
  if(DRE.test(String(r.cu||"")))o.cu=String(r.cu);
  if(DRE.test(String(r.su||"")))o.su=String(r.su);
  if(DRE.test(String(r.iu||"")))o.iu=String(r.iu);
