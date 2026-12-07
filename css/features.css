@@ -38,3 +38,13 @@
 .x-lr small{color:var(--mut);text-align:right}
 @media (max-width:899px){.x-lr{grid-template-columns:56px 1fr 40px}.x-lr small{display:none}.x-cards{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.x-ci{height:130px}}
 @media print{.x-qf,.x-cards{display:none!important}}
+
+/* កាត: ព័ត៌មានទាំងអស់ */
+.x-i{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin:8px 0 4px;padding-top:8px;border-top:1px dashed var(--bd);font-size:.76rem}
+.x-ii{display:flex;justify-content:space-between;gap:6px;min-width:0}
+.x-ii span,.x-ir span{color:var(--mut)}
+.x-ii b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.x-ii small.neg{color:var(--bad)}.x-ii small.ok{color:var(--ok)}
+.x-ir{grid-column:1/-1;margin-top:2px;white-space:pre-wrap;word-break:break-word}
+.x-ir span{display:block}
+@media (max-width:899px){.x-i{grid-template-columns:1fr}}
