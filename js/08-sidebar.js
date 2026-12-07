@@ -11,6 +11,7 @@ function sbItems(cn){
   {h:"តាមដាន"},
   {i:"📈",t:"តាមដាន Line",tab:"mon",n:cn.mon,warn:1},
   {i:"📋",t:"កត់ត្រាប្រចាំថ្ងៃ",tab:"day"},
+  {i:"🚚",t:"Shipment តាម PO",a:"openShip()"},
   {h:"ទិន្នន័យ"},
   {i:"⬆",t:"Upload Template",a:"$('fi').click()",pr:1},
   {tg:1},
@@ -105,7 +106,6 @@ function toggleTheme(){
 let hidC=[1];try{const c0=ls("prod_cols");if(c0!==null)hidC=JSON.parse(c0)}catch(e){}
 if(!Array.isArray(hidC))hidC=[];
 if(!ls("prod_cols_v2")){hidC=hidC.map(i=>i>=3?i+1:i);try{localStorage.setItem("prod_cols",JSON.stringify(hidC));localStorage.setItem("prod_cols_v2","1")}catch(e){}}
-if(!ls("prod_cols_v3")){hidC=hidC.map(i=>i>=5?i+1:i);try{localStorage.setItem("prod_cols",JSON.stringify(hidC));localStorage.setItem("prod_cols_v3","1")}catch(e){}}
 function applyCols(){$("colcss").textContent=hidC.map(i=>`#wrap th:nth-child(${i+1}),#wrap td:nth-child(${i+1}){display:none}`).join("")}
 function saveCols(){try{localStorage.setItem("prod_cols",JSON.stringify(hidC))}catch(e){}applyCols()}
 function togCol(c,on){hidC=hidC.filter(x=>x!==c);if(!on)hidC.push(c);saveCols()}

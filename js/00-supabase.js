@@ -3,8 +3,9 @@
   const SB_URL = 'https://eodpyjfzakcelgmyinzx.supabase.co';
   const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvZHB5amZ6YWtjZWxnbXlpbnp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTU0MjQsImV4cCI6MjExMjE3MTQyNH0.DheHifmwe3eijU0lPamPYiww-GXKhwEPCCUhqxFSqzA';
   const supa = supabase.createClient(SB_URL, SB_KEY);
+  window.cloudSupa = supa;
   const T = 'app_data';
-  const synced = k => /^prod/.test(k) && !/^prod_(prev|ui|sc_v2|tg|emode|sb|cv|cols|lastbk|theme|bk_snooze|daily_prev|hist_prev)/.test(k);
+  const synced = k => /^prod/.test(k) && !/^prod_(prev|ui|sc_v2|tg|emode|sb)/.test(k);
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
   const getD = () => { try { return JSON.parse(localStorage.getItem('cloud_dirty') || '[]'); } catch (e) { return []; } };
   const setD = a => _set.call(localStorage, 'cloud_dirty', JSON.stringify(a));
@@ -494,9 +495,6 @@
     showLoad('កំពុងពិនិត្យគណនី...');
     let session = null;
     try { session = (await supa.auth.getSession()).data.session; } catch (e) { console.warn(e); }
-    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-    /* Offline: token ចាស់ refresh មិនបាន ≠ ចេញពីគណនី — កុំបង្ខំ login ម្តងទៀត */
-    if (!session && navigator.onLine === false && Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) { hideLoad(); status('Offline (មិនទាន់ sync)'); return; }
     if (!session) { hideLoad(); showLogin(); return; }
     if (!userName) makeSettings(session.user.email);
     installImgHooks();
