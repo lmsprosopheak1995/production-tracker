@@ -494,6 +494,9 @@
     showLoad('កំពុងពិនិត្យគណនី...');
     let session = null;
     try { session = (await supa.auth.getSession()).data.session; } catch (e) { console.warn(e); }
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    /* Offline: token ចាស់ refresh មិនបាន ≠ ចេញពីគណនី — កុំបង្ខំ login ម្តងទៀត */
+    if (!session && navigator.onLine === false && Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) { hideLoad(); status('Offline (មិនទាន់ sync)'); return; }
     if (!session) { hideLoad(); showLogin(); return; }
     if (!userName) makeSettings(session.user.email);
     installImgHooks();
