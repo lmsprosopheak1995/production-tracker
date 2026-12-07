@@ -11,7 +11,7 @@ function parse(wb){
   const a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:""});
   const hi=a.findIndex(r=>r.some(c=>cl(c)==="\u7ec4\u522b")&&r.some(c=>cl(c)==="\u5408\u540c\u53f7"));
   if(hi<0)continue;
-  const col={};a[hi].forEach((c,i)=>{const k=H[cl(c)];if(k&&!(k in col))col[k]=i});
+  const col={};a[hi].forEach((c,i)=>{const k=H[cl(c)]||(/^PO/i.test(cl(c))?"po":null);if(k&&!(k in col))col[k]=i});
   let day="";
   for(const r of a.slice(0,hi)){const i=r.findIndex(c=>String(c).includes("\u6392\u5355\u65e5\u671f"));if(i>=0){const dd0=iso(r.slice(i+1).find(c=>typeof c==="number"));if(dd0)day=dd0}}
   day=day||tod();
@@ -20,7 +20,7 @@ function parse(wb){
    const g=k=>r[col[k]];
    const ut=String(g("ut")||"").trim();
    if(typeof g("line")!=="number"||!ut)continue;
-   out.push({line:g("line"),date:day,ut,style:String(g("style")||"").trim(),...(String(g("po")||"").trim()?{po:String(g("po")).trim()}:{}),plan:N(g("plan")),inq:N(g("inq")),daily:Math.round(N(g("daily"))),days:Math.round(N(g("days"))),on:iso(g("on")),fin:iso(g("fin")),rem:String(g("rem")||"").replace(/\s+/g," ").trim()});
+   out.push({line:g("line"),date:day,ut,style:String(g("style")||"").trim(),...(poOf(g("po"))?{po:poOf(g("po"))}:{}),plan:N(g("plan")),inq:N(g("inq")),daily:Math.round(N(g("daily"))),days:Math.round(N(g("days"))),on:iso(g("on")),fin:iso(g("fin")),rem:String(g("rem")||"").replace(/\s+/g," ").trim()});
   }
   return{sheet:n,day,rows:out};
  }
@@ -61,8 +61,9 @@ function mergeRow(o,r){
  }
  return m;
 }
-const FL=[["plan","Order Plan"],["inq","Input QTY"],["daily","Daily Output"],["days","Prod. days"],["on","OnLine date"],["fin","Finish date"],["rem","Remark"]];
-const fv=(k,v)=>k==="on"||k==="fin"?(fd(v)||"–"):k==="rem"?(String(v||"")||"–"):N(v).toLocaleString();
+const poOf=v=>String(v==null?"":v).split(/\r?\n/).map(s=>s.trim()).filter(Boolean).join(", ");
+const FL=[["po","PO"],["plan","Order Plan"],["inq","Input QTY"],["daily","Daily Output"],["days","Prod. days"],["on","OnLine date"],["fin","Finish date"],["rem","Remark"]];
+const fv=(k,v)=>k==="on"||k==="fin"?(fd(v)||"–"):k==="rem"||k==="po"?(String(v||"")||"–"):N(v).toLocaleString();
 const lst=(a,f,col)=>a.slice(0,50).map(x=>"<div style='padding-left:14px;color:"+col+"'>"+esc(f(x))+"</div>").join("")+(a.length>50?"<div style='padding-left:14px;color:var(--mut)'>... +"+(a.length-50)+"</div>":"");
 function plan(p){
  const ek=keys(rows),nk=keys(p.rows),em=new Map(ek.map((k,i)=>[k,i])),ns=new Set(nk),upd=[],add=[],gone=[];
@@ -76,8 +77,9 @@ function plan(p){
   const o=rows[em.get(nk[i])],r=p.rows[i],d=[],hold=o.inqManual&&N(o.inq)!==N(r.inq);
   FL.forEach(([k,n])=>{
    if(k==="rem"&&o.remManual)return;
+   if(k==="po"&&!("po" in r))return;
    if(hold&&(k==="inq"||k==="fin"||k==="days"))return;
-   const a=o[k],b=r[k],df=(k==="on"||k==="fin"||k==="rem")?String(a||"")!==String(b||""):N(a)!==N(b);
+   const a=o[k],b=r[k],df=(k==="on"||k==="fin"||k==="rem"||k==="po")?String(a||"")!==String(b||""):N(a)!==N(b);
    if(df)d.push([k,n,a,b]);
   });
   d.length?chg.push({i,d}):same++;
