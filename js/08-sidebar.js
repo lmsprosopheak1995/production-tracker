@@ -14,6 +14,7 @@ function sbItems(cn){
   {i:"🚚",t:"Shipment តាម PO",a:"openShip()"},
   {h:"ទិន្នន័យ"},
   {i:"⬆",t:"Upload Template",a:"$('fi').click()",pr:1},
+  {i:"📥",t:"Upload Daily Report",a:"openRpt()"},
   {tg:1},
   {m:1,i:"🗓",t:"Gantt ខ្សែពេល",tab:"gnt"},
   {m:1,i:"📦",t:"Archive ប្រចាំខែ",a:"openArch()"},

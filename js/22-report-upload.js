@@ -7,7 +7,7 @@
   const PR = [['cut', 'Cutting កាត់'], ['tcp', 'Take Cutting Piece'], ['sew', 'Sewing ដេរ'], ['iron', 'Ironing អ៊ុត'], ['pack', 'Packing វេចខ្ចប់'], ['rej', 'Reject ខូច'], ['rem', 'Remaining សល់']];
   const PN = Object.fromEntries(PR);
   const SZMAX = 9;
-  let list = [], cur = null, saved = false, view = 'sum', fp = 'sew', fc = '', fl = '', dlg = null, fileEl = null, mTxt = '', mBad = false, mT = null;
+  let ap = { sew: true, cut: false }, list = [], cur = null, saved = false, view = 'sum', fp = 'sew', fc = '', fl = '', dlg = null, fileEl = null, mTxt = '', mBad = false, mT = null;
 
   const N = v => +v || 0;
   const F = v => N(v).toLocaleString();
@@ -218,11 +218,14 @@
       else if (a === 'pick') fileEl.click();
       else if (a === 'save') save();
       else if (a === 'del') del();
+      else if (a === 'apply') applyRows();
       else if (a === 'v') { view = t.dataset.v; draw(); }
     });
     dlg.addEventListener('change', e => {
       const t = e.target, f = t.dataset && t.dataset.f; if (!f) return;
       if (f === 'open') { const x = list.find(r => r.id === t.value); if (x) { cur = x; saved = true; view = 'sum'; fc = fl = ''; fp = x.proc.sew ? 'sew' : Object.keys(x.proc)[0]; draw(); } }
+      else if (f === 'apsew') { ap.sew = t.checked; draw(); }
+      else if (f === 'apcut') { ap.cut = t.checked; draw(); }
       else if (f === 'col') { fc = t.value; draw(); }
       else if (f === 'line') { fl = t.value; draw(); }
       else if (f === 'proc') { fp = t.value; fl = ''; draw(); }
@@ -327,18 +330,58 @@
     return tbl('<th class="l">Color</th><th>ផ្ញើចេញ</th><th>ទទួលមកវិញ</th><th>នៅសល់ខាងក្រៅ</th>', sum + `<tr style="font-weight:700"><td class="l">សរុប</td><td>${F(S1)}</td><td>${F(R1)}</td><td>${F(S1 - R1)}</td></tr>`) +
       '<div style="font-weight:600;margin:14px 0 6px">កំណត់ត្រា</div>' + tbl('<th class="l">ប្រភេទ</th><th class="l">ថ្ងៃ</th><th>D/O</th><th class="l">Color</th><th>Total</th>', det);
   }
+  /* ---------- Apply ទៅតារាង Contract ---------- */
+  const lineSum = (rp, p, l) => { const a = (rp.proc[p] || []).filter(e => S(e.l) === l); return { has: a.length > 0, v: a.reduce((s, e) => s + e.t, 0) }; };
+  function cmpPlan(rp) {
+    const k = S(rp.contract).toLowerCase(), idx = [];
+    (typeof rows !== 'undefined' ? rows : []).forEach((r, i) => { if (k && S(r.ut).toLowerCase() === k) idx.push(i); });
+    const cnt = {}; idx.forEach(i => { const l = S(rows[i].line); cnt[l] = (cnt[l] || 0) + 1; });
+    const items = idx.map(i => { const l = S(rows[i].line); return { i, l, dup: cnt[l] > 1, s: lineSum(rp, 'sew', l), c: lineSum(rp, 'tcp', l) }; });
+    const used = new Set(items.map(x => x.l));
+    const orphan = [...new Set((rp.proc.sew || []).map(e => e.l))].filter(l => !used.has(l)).map(l => [l, lineSum(rp, 'sew', l).v]);
+    return { items, orphan };
+  }
   function vCmp(rp) {
-    const k = S(rp.contract).toLowerCase();
-    const m = (typeof rows !== 'undefined' ? rows : []).filter(r => S(r.ut).toLowerCase() === k);
-    if (!k || !m.length) return `<div class="rp-empty">មិនមាន Contract «${E(rp.contract)}» ក្នុងតារាងចម្បងទេ<br><small>ប្រៀបធៀបបានតែពេល UT/Contract No ក្នុងតារាង ដូចលេខ Contract ក្នុង Excel</small></div>`;
-    const sum = f => m.reduce((s, r) => s + N(r[f]), 0);
-    const bd = m.map(r => `<tr><td>${E(r.line)}</td><td class="l">${E(r.style)}</td><td>${F(r.plan)}</td><td>${F(r.inq)}</td><td>${r.cut === '' || r.cut == null ? '–' : F(r.cut)}</td><td>${r.sew === '' || r.sew == null ? '–' : F(r.sew)}</td></tr>`).join('');
-    const row = (n, a, b) => `<tr><td class="l">${n}</td><td>${F(a)}</td><td>${F(b)}</td><td class="${a - b < 0 ? 'neg' : a - b > 0 ? 'ok' : ''}">${a - b > 0 ? '+' : ''}${F(a - b)}</td></tr>`;
-    return '<div style="font-weight:600;margin-bottom:6px">ជួរក្នុងតារាងចម្បង (' + m.length + ')</div>' +
-      tbl('<th>Line</th><th class="l">Style</th><th>Order Plan</th><th>Input QTY</th><th>Cuttable</th><th>Sewing</th>', bd + `<tr style="font-weight:700"><td class="l" colspan="2">សរុប</td><td>${F(sum('plan'))}</td><td>${F(sum('inq'))}</td><td>${F(sum('cut'))}</td><td>${F(sum('sew'))}</td></tr>`) +
-      '<div style="font-weight:600;margin:14px 0 6px">តារាង vs Excel Daily Report</div>' +
-      tbl('<th class="l"></th><th>តារាង</th><th>Excel</th><th>ផ្សេងគ្នា</th>', row('Cuttable ↔ Cutting', sum('cut'), sumP(rp, 'cut')) + row('Sewing ↔ Sewing', sum('sew'), sumP(rp, 'sew'))) +
-      '<div class="rp-hint" style="margin-top:6px">ប្រៀបធៀបតែប៉ុណ្ណោះ — មិនកែទិន្នន័យក្នុងតារាងទេ</div>';
+    const P = cmpPlan(rp);
+    if (!P.items.length) return `<div class="rp-empty">មិនមាន Contract «${E(rp.contract)}» ក្នុងតារាងចម្បងទេ<br><small>Apply/ប្រៀបធៀប បានតែពេល UT/Contract No ក្នុងតារាង ដូចលេខ Contract ក្នុង Excel</small></div>`;
+    const dif = (a, b) => `<td class="${a - b < 0 ? 'neg' : a - b > 0 ? 'ok' : ''}">${a - b > 0 ? '+' : ''}${F(a - b)}</td>`;
+    const bd = P.items.map(x => {
+      const r = rows[x.i], hasCut = r.cut !== '' && r.cut != null;
+      const note = x.dup ? '<span class="neg">⚠ Line ជាន់គ្នា — រំលង</span>' : !x.s.has && !x.c.has ? '<span class="rp-p">គ្មានទិន្នន័យ Line នេះ</span>' : (r.al ? '<span class="rp-p">មានកំណត់ត្រាចែក Sewing</span>' : '✓');
+      return `<tr><td>${E(r.line)}</td><td class="l">${E(r.style)}</td><td>${hasCut ? F(r.cut) : '–'}</td><td>${x.c.has ? F(x.c.v) : '–'}</td><td>${F(r.sew)}</td><td>${x.s.has ? F(x.s.v) : '–'}</td>${x.s.has ? dif(x.s.v, N(r.sew)) : '<td>–</td>'}<td class="l">${note}</td></tr>`;
+    }).join('');
+    const orph = P.orphan.length ? `<div class="rp-hint" style="margin-top:6px;color:var(--warn,#b45309)">⚠ Line ក្នុង Excel ដែលគ្មានជួរ Contract នេះក្នុងតារាង (នឹងមិន Apply)៖ ${P.orphan.map(([l, v]) => 'Line ' + E(l) + ' (' + F(v) + ')').join(' · ')}</div>` : '';
+    return '<div style="font-weight:600;margin-bottom:6px">ជួរក្នុងតារាងចម្បង ធៀបនឹង Excel (តាម Line)</div>' +
+      tbl('<th>Line</th><th class="l">Style</th><th>Cuttable ក្នុងតារាង</th><th>Take Cutting Piece (Excel)</th><th>Sewing ក្នុងតារាង</th><th>Sewing (Excel)</th><th>ខុសគ្នា</th><th class="l">ស្ថានភាព</th>', bd) + orph +
+      '<div class="rp-bar" style="margin-top:12px;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card)">' +
+      '<b>✅ Apply ទៅតារាង៖</b>' +
+      `<label style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-f="apsew"${ap.sew ? ' checked' : ''}> Sewing ← Sewing របស់ Line នោះ</label>` +
+      `<label style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-f="apcut"${ap.cut ? ' checked' : ''}> Cuttable ← Take Cutting Piece របស់ Line នោះ</label>` +
+      '<button type="button" class="p" data-a="apply">Apply</button></div>' +
+      '<div class="rp-hint" style="margin-top:6px">ជួរណាមាន Line ជាន់គ្នា ឬគ្មានទិន្នន័យ Line នោះក្នុង Excel នឹងត្រូវរំលង (មិនសរសេរជាន់ 0) · អាចចុច ↩ ត្រឡប់ ក្នុងទំព័រចម្បង</div>';
+  }
+  function applyRows() {
+    if (!cur) return;
+    const P = cmpPlan(cur), ch = [];
+    if (!ap.sew && !ap.cut) { say('សូមជ្រើស Sewing ឬ Cuttable យ៉ាងហោចណាស់មួយ', 1); return; }
+    P.items.forEach(x => {
+      if (x.dup) return;
+      const r = rows[x.i], o = { i: x.i };
+      if (ap.sew && x.s.has && N(r.sew) !== x.s.v) o.sew = x.s.v;
+      if (ap.cut && x.c.has && N(r.cut) !== x.c.v) o.cut = x.c.v;
+      if ('sew' in o || 'cut' in o) ch.push(o);
+    });
+    if (!ch.length) { say('គ្មានអ្វីត្រូវ Apply ទេ (តម្លៃដូចគ្នារួចហើយ ឬគ្មានទិន្នន័យ Line)', 1); return; }
+    const al = ch.filter(o => 'sew' in o && rows[o.i].al).length;
+    const over = ch.filter(o => { const r = rows[o.i], c = 'cut' in o ? o.cut : r.cut, s = 'sew' in o ? o.sew : N(r.sew); return c !== '' && c != null && s > N(c); }).length;
+    let t = 'Apply ទៅ ' + ch.length + ' ជួរ (Contract ' + cur.contract + ')?';
+    if (al) t += '\n⚠ ' + al + ' ជួរមានកំណត់ត្រាចែក Sewing — Sewing នឹងជំនួសដោយតម្លៃ Excel ហើយកំណត់ត្រាចែកមិនត្រូវកែ';
+    if (over) t += '\n⚠ ' + over + ' ជួរ Sewing លើស Cuttable';
+    if (!confirm(t)) return;
+    setPrev();
+    ch.forEach(o => { const r = rows[o.i]; if ('sew' in o) r.sew = o.sew; if ('cut' in o) r.cut = o.cut; });
+    persist(); render();
+    draw(); say('Apply រួច ' + ch.length + ' ជួរ · ចុច ↩ ត្រឡប់ ក្នុងទំព័រចម្បង ប្រសិនបើចង់យកមកវិញ');
   }
 
   function draw() {

@@ -31,6 +31,7 @@
 | js/18-feature-daily-report.js | 📋 ចម្លងរបាយការណ៍ប្រចាំថ្ងៃ |
 | js/20-feature-allocation-audit.js | 🔎 ពិនិត្យ/លុបការចែក Sewing គ្រប់ Contract |
 | js/19-my-features.js | **កន្លែងបន្ថែមមុខងារថ្មីរបស់អ្នក** |
+| js/22-report-upload.js | 📥 Upload Excel Daily Report (Cutting/TCP/Sewing/Ironing/Packing) — ដាច់ដោយឡែក, key `prod_rpt` |
 | js/99-init.js | ចាប់ផ្តើមកម្មវិធី (ត្រូវនៅចុងក្រោយ) |
 
 ## ច្បាប់សំខាន់
