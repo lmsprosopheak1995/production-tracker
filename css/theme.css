@@ -21,14 +21,14 @@ button.p,.sb button.sbi.pr,.tab.on,.bar button.p:hover{background:var(--ac);bord
 .wrap{border-radius:12px;box-shadow:var(--sh)}
 th{border-bottom:1px solid var(--bd);padding:9px 10px}
 th,td{padding:7px 10px}
-#wrap td:nth-child(n+6):nth-child(-n+15),#wrap th:nth-child(n+6):nth-child(-n+15){text-align:right}
-#wrap td:nth-child(3),#wrap th:nth-child(3),#wrap td.st,#wrap th:nth-child(5){text-align:left}
+#wrap td:nth-child(n+7):nth-child(-n+16),#wrap th:nth-child(n+7):nth-child(-n+16){text-align:right}
+#wrap td:nth-child(3),#wrap th:nth-child(3),#wrap td.st,#wrap td.po,#wrap th:nth-child(5),#wrap th:nth-child(6){text-align:left}
 td.st .sti,td.st .stb{width:44px;height:44px;box-sizing:border-box;margin:0 8px 0 0;padding:0;vertical-align:middle;display:inline-block;opacity:1}
 td.st .stb{opacity:.5}td.st .stb:hover{opacity:1}
 #wrap th,#wrap td{width:1%}
-#wrap th:nth-child(19),#wrap td.rm{width:100%;min-width:170px}
+#wrap th:nth-child(20),#wrap td.rm{width:100%;min-width:170px}
 #wrap td.rm{max-width:0}
-td.st,td.im,#wrap th:nth-child(5){white-space:nowrap}
+td.st,td.im,td.po,#wrap th:nth-child(5),#wrap th:nth-child(6){white-space:nowrap}
 td.im .sti,td.im .stb{width:44px;height:44px;box-sizing:border-box;margin:0 4px 0 0;padding:0;vertical-align:middle;display:inline-block;object-fit:contain;background:#fff}
 td.im .stb{opacity:.5}td.im .stb:hover{opacity:1}
 td.st{padding-right:18px}
