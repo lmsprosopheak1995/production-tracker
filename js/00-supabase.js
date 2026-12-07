@@ -57,11 +57,17 @@
     return true;
   }
 
-  function makeBadge() {
+  function makeBadge(email) {
+    const name = String(email || '').replace('@production.local', '');
     badge = document.createElement('div');
-    badge.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9998;background:#fff;border:1px solid #ccc;border-radius:6px;padding:3px 8px;font-size:12px;cursor:default';
-    badge.innerHTML = '<span>☁</span> <a href="#" style="margin-left:6px">ចាកចេញ</a>';
-    badge.lastChild.onclick = async e => { e.preventDefault(); await supa.auth.signOut(); location.reload(); };
+    badge.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:9998;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #ccc;border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.15)';
+    badge.innerHTML = '<span>☁</span><b>👤 ' + name.replace(/</g, '&lt;') + '</b><button type="button" style="padding:4px 10px;cursor:pointer">🚪 ចាកចេញ</button>';
+    badge.lastChild.onclick = async () => {
+      if (!confirm('ចាកចេញពីគណនី?')) return;
+      await push();
+      await supa.auth.signOut();
+      location.reload();
+    };
     document.body.appendChild(badge);
   }
 
@@ -88,7 +94,7 @@
   async function start() {
     const { data } = await supa.auth.getSession();
     if (!data.session) { showLogin(); return; }
-    if (!badge) makeBadge();
+    if (!badge) makeBadge(data.session.user.email);
     try {
       status('កំពុងទាញទិន្នន័យ...');
       if (await pull()) { ready = true; status('បានភ្ជាប់'); push(); }
