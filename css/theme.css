@@ -53,3 +53,5 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
 @media (max-width:520px){.g{grid-template-columns:1fr}dialog{width:94%;padding:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{td.pc::after,.asep{display:none}}
+
+.pos{display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
