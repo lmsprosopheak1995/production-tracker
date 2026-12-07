@@ -1,15 +1,14 @@
 /* Cloud sync: localStorage (prod*) <-> Supabase table app_data */
 (function () {
-  const supa = supabase.createClient(
-    'https://eodpyjfzakcelgmyinzx.supabase.co',
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvZHB5amZ6YWtjZWxnbXlpbnp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTU0MjQsImV4cCI6MjExMjE3MTQyNH0.DheHifmwe3eijU0lPamPYiww-GXKhwEPCCUhqxFSqzA'
-  );
+  const SB_URL = 'https://eodpyjfzakcelgmyinzx.supabase.co';
+  const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvZHB5amZ6YWtjZWxnbXlpbnp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1OTU0MjQsImV4cCI6MjExMjE3MTQyNH0.DheHifmwe3eijU0lPamPYiww-GXKhwEPCCUhqxFSqzA';
+  const supa = supabase.createClient(SB_URL, SB_KEY);
   const T = 'app_data';
   const synced = k => /^prod/.test(k) && !/^prod_(prev|ui|sc_v2|tg|emode)/.test(k);
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
   const getD = () => { try { return JSON.parse(localStorage.getItem('cloud_dirty') || '[]'); } catch (e) { return []; } };
   const setD = a => _set.call(localStorage, 'cloud_dirty', JSON.stringify(a));
-  let applying = false, ready = false, timer = null, curStatus = 'កំពុងភ្ជាប់...', lastOk = null, userName = '';
+  let applying = false, ready = false, timer = null, pushing = false, again = false, retryT = null, tok = null, toastEl = null, toastT = null, curStatus = 'កំពុងភ្ជាប់...', lastOk = null, userName = '';
 
   function status(t) {
     curStatus = t;
@@ -21,23 +20,70 @@
     if (applying || !synced(k)) return;
     const d = getD();
     if (!d.includes(k)) { d.push(k); setD(d); }
-    clearTimeout(timer); timer = setTimeout(push, 1500);
+    clearTimeout(timer); timer = setTimeout(push, 800);
   }
   Storage.prototype.setItem = function (k, v) { _set.call(this, k, v); if (this === localStorage) mark(k); };
   Storage.prototype.removeItem = function (k) { _rem.call(this, k); if (this === localStorage) mark(k); };
 
+  function toast(text, bad) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9997;padding:8px 14px;border-radius:10px;font-size:.84rem;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .25s;pointer-events:none;font-family:inherit';
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = text;
+    toastEl.style.background = bad ? '#dc2626' : '#16a34a';
+    toastEl.style.color = '#fff';
+    toastEl.style.opacity = '1';
+    clearTimeout(toastT);
+    toastT = setTimeout(() => { toastEl.style.opacity = '0'; }, bad ? 4000 : 1800);
+  }
+
   async function push() {
     if (!ready) return;
+    if (pushing) { again = true; return; }
     const d = getD(); if (!d.length) return;
+    pushing = true;
     const sent = {};
     const up = d.map(k => { sent[k] = localStorage.getItem(k); return { key: k, value: sent[k], updated_at: new Date().toISOString() }; });
     status('កំពុងរក្សាទុក...');
-    const { data, error } = await supa.from(T).upsert(up, { onConflict: 'key' }).select();
-    if (error) { console.warn(error); status('រក្សាទុកមិនបាន'); return; }
-    data.forEach(r => _set.call(localStorage, 'cloud_t_' + r.key, r.updated_at));
-    setD(getD().filter(k => !(k in sent) || localStorage.getItem(k) !== sent[k]));
-    status('បានរក្សាទុក');
+    toast('☁ កំពុងរក្សាទុក...');
+    try {
+      const { data, error } = await supa.from(T).upsert(up, { onConflict: 'key' }).select();
+      if (error) throw error;
+      data.forEach(r => _set.call(localStorage, 'cloud_t_' + r.key, r.updated_at));
+      setD(getD().filter(k => !(k in sent) || localStorage.getItem(k) !== sent[k]));
+      status('បានរក្សាទុក');
+      toast('✔ បានរក្សាទុកទៅ Cloud');
+      clearTimeout(retryT);
+    } catch (e) {
+      console.warn(e);
+      status('រក្សាទុកមិនបាន (នឹងព្យាយាមម្តងទៀត)');
+      toast('✖ រក្សាទុកទៅ Cloud មិនបាន · នឹងព្យាយាមម្តងទៀត', true);
+      clearTimeout(retryT); retryT = setTimeout(push, 15000);
+    }
+    pushing = false;
+    if (again) { again = false; push(); }
   }
+
+  /* រក្សាទុកមុនបិទ tab / ប្តូរ app (keepalive) */
+  function flush() {
+    const d = getD();
+    if (!ready || !tok || !d.length) return;
+    const body = JSON.stringify(d.map(k => ({ key: k, value: localStorage.getItem(k), updated_at: new Date().toISOString() })));
+    if (body.length > 60000) return; /* keepalive កំណត់ ~64KB */
+    try {
+      fetch(SB_URL + '/rest/v1/' + T + '?on_conflict=key', {
+        method: 'POST', keepalive: true,
+        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+        body
+      });
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  addEventListener('pagehide', flush);
+  addEventListener('online', () => { clearTimeout(retryT); push(); });
+  supa.auth.onAuthStateChange((ev, sess) => { tok = sess ? sess.access_token : null; });
 
   async function pull() {
     const { data, error } = await supa.from(T).select('*');
@@ -128,6 +174,7 @@
         setD(dirty);
         ready = true;
         await push();
+        await syncImages();
         m.textContent = '✔ Sync រួចរាល់'; m.style.color = '#16a34a';
       } catch (e) { m.textContent = '✖ Sync មិនបាន'; m.style.color = '#dc2626'; console.warn(e); }
       b.disabled = false; refreshSet();
@@ -274,6 +321,138 @@
     setTimeout(() => E.focus(), 50);
   }
 
+  /* ===== រូប Style: IndexedDB <-> Supabase Storage (bucket: style-images) ===== */
+  const BK = 'style-images';
+  const enc = k => btoa(unescape(encodeURIComponent(k))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '.jpg';
+  const dec = n => {
+    try {
+      if (!/\.jpg$/.test(n)) return null;
+      let b = n.slice(0, -4).replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      return decodeURIComponent(escape(atob(b)));
+    } catch (e) { return null; }
+  };
+  const jget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const jset = (k, v) => _set.call(localStorage, k, JSON.stringify(v));
+  const getKnown = () => jget('cloud_img_known', {});
+  const setKnown = o => jset('cloud_img_known', o);
+  const getQ = () => jget('cloud_img_q', []);
+  const setQ = a => jset('cloud_img_q', a);
+  function addQ(op, k) { setQ(getQ().filter(x => x.k !== k).concat([{ op, k }])); }
+  let imgHooked = false, imgSyncing = false, imgWarn = false;
+  let _imgPut = null, _imgDel = null;
+
+  async function upKey(k) {
+    const blob = imgMem.get(k);
+    if (!blob) return;
+    const { error } = await supa.storage.from(BK).upload(enc(k), blob, { upsert: true, contentType: blob.type || 'image/jpeg' });
+    if (error) throw error;
+    try { /* កត់ត្រាពេលវេលា ដើម្បីកុំទាញរូបខ្លួនឯងវិញ */
+      const { data } = await supa.storage.from(BK).list('', { search: enc(k), limit: 5 });
+      const o = (data || []).find(x => x.name === enc(k));
+      if (o) { const kn = getKnown(); kn[k] = o.updated_at || o.created_at || '1'; setKnown(kn); }
+    } catch (e) {}
+  }
+  async function rmKey(k) {
+    const { error } = await supa.storage.from(BK).remove([enc(k)]);
+    if (error) throw error;
+    const kn = getKnown(); delete kn[k]; setKnown(kn);
+  }
+  function imgFail(e) {
+    console.warn('image sync', e);
+    if (!imgWarn) { imgWarn = true; toast('✖ Sync រូបភាពមិនបាន (ពិនិត្យ Storage bucket)', true); }
+  }
+
+  function installImgHooks() {
+    if (imgHooked || typeof window.imgPut !== 'function' || typeof window.imgDel !== 'function') return;
+    imgHooked = true;
+    _imgPut = window.imgPut; _imgDel = window.imgDel;
+    window.imgPut = async function (k, blob) {
+      await _imgPut(k, blob);
+      if (!ready) { addQ('up', k); return; }
+      try { await upKey(k); } catch (e) { addQ('up', k); imgFail(e); }
+    };
+    window.imgDel = async function (k) {
+      await _imgDel(k);
+      if (!ready) { addQ('del', k); return; }
+      try { await rmKey(k); } catch (e) { addQ('del', k); imgFail(e); }
+    };
+  }
+
+  async function listRemote() {
+    const m = new Map();
+    for (let off = 0; ; off += 1000) {
+      const { data, error } = await supa.storage.from(BK).list('', { limit: 1000, offset: off, sortBy: { column: 'name', order: 'asc' } });
+      if (error) throw error;
+      (data || []).forEach(o => { const k = o.id ? dec(o.name) : null; if (k) m.set(k, o.updated_at || o.created_at || '1'); });
+      if (!data || data.length < 1000) break;
+    }
+    return m;
+  }
+
+  async function syncImages() {
+    if (imgSyncing || !ready || !installImgHooksOk()) return;
+    imgSyncing = true; imgWarn = false;
+    let changed = false;
+    try {
+      for (let i = 0; i < 30 && typeof imgDB !== 'undefined' && imgDB === null; i++) await new Promise(r => setTimeout(r, 100));
+      await new Promise(r => setTimeout(r, 500));
+
+      /* 1) ដំណើរការ queue ដែលនៅជាប់ */
+      for (const it of getQ()) {
+        try {
+          if (it.op === 'up') { if (imgMem.has(it.k)) await upKey(it.k); }
+          else await rmKey(it.k);
+          setQ(getQ().filter(x => x.k !== it.k));
+        } catch (e) { imgFail(e); }
+      }
+
+      /* 2) ប្រៀបធៀប */
+      const remote = await listRemote();
+      const known = getKnown(), q = getQ();
+      const pendDel = new Set(q.filter(x => x.op === 'del').map(x => x.k));
+      const pendUp = new Set(q.filter(x => x.op === 'up').map(x => x.k));
+      const failed = new Set();
+
+      const down = [];
+      remote.forEach((t, k) => { if (!pendDel.has(k) && (!imgMem.has(k) || (known[k] !== t && !pendUp.has(k)))) down.push(k); });
+      let n = 0;
+      for (const k of down) {
+        toast('☁ កំពុងទាញរូបភាព ' + (++n) + '/' + down.length + '...');
+        try {
+          const { data, error } = await supa.storage.from(BK).download(enc(k));
+          if (error) throw error;
+          await _imgPut(k, data); changed = true;
+        } catch (e) { failed.add(k); imgFail(e); }
+      }
+
+      /* រូបក្នុង browser ដែល cloud គ្មាន */
+      const ups = [];
+      for (const k of [...imgMem.keys()]) {
+        if (remote.has(k)) continue;
+        if (known[k] !== undefined && !pendUp.has(k)) { await _imgDel(k); changed = true; } /* ត្រូវបានលុបពីកុំព្យូទ័រផ្សេង */
+        else ups.push(k);
+      }
+      n = 0;
+      for (const k of ups) {
+        toast('☁ កំពុងបញ្ជូនរូបភាព ' + (++n) + '/' + ups.length + '...');
+        try { await upKey(k); setQ(getQ().filter(x => x.k !== k)); } catch (e) { addQ('up', k); imgFail(e); }
+      }
+
+      /* 3) កត់ត្រាស្ថានភាពចុងក្រោយ */
+      const r2 = await listRemote(), kn = {};
+      const pd = new Set(getQ().filter(x => x.op === 'del').map(x => x.k));
+      r2.forEach((t, k) => { if (imgMem.has(k) && !pd.has(k) && !failed.has(k)) kn[k] = t; });
+      setKnown(kn);
+      if (down.length || ups.length || changed) toast('✔ រូបភាព sync រួចរាល់');
+    } catch (e) { imgFail(e); }
+    imgSyncing = false;
+    if (changed) {
+      try { if (typeof render === 'function') render(); if (typeof imd !== 'undefined' && imd.open && typeof imgDraw === 'function') imgDraw(); } catch (e) {}
+    }
+  }
+  const installImgHooksOk = () => { installImgHooks(); return imgHooked; };
+
   /* ===== Loading overlay (ទាញទិន្នន័យពី Cloud) ===== */
   let loadEl = null, slowT = null;
   function showLoad(msg) {
@@ -317,10 +496,11 @@
     try { session = (await supa.auth.getSession()).data.session; } catch (e) { console.warn(e); }
     if (!session) { hideLoad(); showLogin(); return; }
     if (!userName) makeSettings(session.user.email);
+    installImgHooks();
     try {
       status('កំពុងទាញទិន្នន័យ...');
       showLoad('កំពុងទាញទិន្នន័យពី Cloud...');
-      if (await pull()) { ready = true; status('បានភ្ជាប់'); hideLoad(); push(); }
+      if (await pull()) { ready = true; status('បានភ្ជាប់'); hideLoad(); push(); syncImages(); }
       /* បើ pull() ត្រឡប់ false ទំព័រកំពុង reload — រក្សា overlay រហូតដល់ reload */
     } catch (e) { console.warn(e); status('Offline (មិនទាន់ sync)'); hideLoad(); }
   }
