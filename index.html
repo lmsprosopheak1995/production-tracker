@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ប្រព័ន្ធតាមដានផែនការផលិតកម្ម</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/features.css">
+<style id="colcss"></style>
+</head>
+<body>
+<button id="hamb" class="hamb" onclick="sbToggle()" aria-label="Menu">☰</button>
+<aside id="sb" class="sb" aria-label="Menu"></aside>
+<div id="sbd" class="sbd" onclick="sbClose()"></div>
+<h1>ប្រព័ន្ធតាមដានផែនការផលិតកម្ម</h1>
+<div class="sum" id="sm">
+<div><b id="s1">0</b><span>ចំនួនកំណត់ត្រា</span></div>
+<div><b id="s2">0</b><span>Order Plan សរុប</span></div>
+<div><b id="s3">0</b><span>Input QTY សរុប</span></div>
+<div><b id="s4">0</b><span>Cuttable សរុប</span></div>
+<div><b id="s5">0</b><span>Sewing សរុប</span></div>
+</div>
+<div class="bar">
+<input id="q" type="search" aria-label="ស្វែងរក" placeholder="ស្វែងរក Contract / Style..." oninput="rdb()">
+<select id="fl" aria-label="Line" onchange="render()"><option value="">Line ទាំងអស់</option></select>
+<select id="fm" aria-label="ខែ" onchange="render()" title="ច្រោះតាមខែ (ខែនៃ Upload ចុងក្រោយដែលមាន Contract នោះ)"><option value="">ខែទាំងអស់</option></select>
+<button class="p" onclick="openF()">+ បន្ថែម</button>
+<button onclick="undo()" title="ត្រឡប់ទៅមុនការប្តូរចុងក្រោយ (upload / restore / លុប)">↩ ត្រឡប់</button>
+<button type="button" id="cvt" onclick="togCards()" title="ប្តូរ តារាង / កាត">▦ កាត</button>
+<input id="fr" type="file" accept=".json" hidden onchange="restore(this.files[0])">
+<input id="fi" type="file" accept=".xlsx,.xls" hidden onchange="imp(this.files[0])">
+
+<span id="msg" role="status" aria-live="polite" style="color:var(--ok)"></span>
+</div>
+<div id="al" class="alert"></div>
+<div id="tabs" class="tabs"></div>
+<dialog id="alh" style="max-width:780px;width:94%"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h3 id="alht" style="margin:0"></h3><div id="alhs" style="color:var(--mut);font-size:.82rem"></div></div><button type="button" onclick="alh.close()">បិទ</button></div><div id="alhb" style="margin-top:12px"></div></dialog>
+<div id="qf" class="x-qf"></div>
+<div id="bulk" class="bar" style="display:none;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 10px">
+<b>ជ្រើសរើស <span id="bulk_n">0</span> ជួរ</b>
+<select id="bulk_st"><option value="run">កំពុងផលិត</option><option value="oth">រង់ចាំផលិត</option><option value="end">បញ្ចប់</option><option value="">ស្វ័យប្រវត្តិ (តាម Remark)</option></select>
+<button class="p" onclick="bulkSt()">ប្តូរស្ថានភាព</button>
+<button onclick="bulkDel()">លុប</button>
+<button onclick="sel.clear();render()">ឈប់ជ្រើស</button>
+</div>
+<div class="wrap" id="wrap"><table>
+<thead><tr id="hr"></tr></thead>
+<tbody id="tb"></tbody></table></div>
+<div id="xc" class="x-cards" style="display:none"></div>
+<div id="dw" class="dw" style="display:none"></div>
+
+
+<dialog id="dg"><form method="dialog" onsubmit="return false">
+<div class="g">
+<label>Line<input id="f_line" type="number" min="1"></label>
+<label>Date of day<input id="f_date" type="date"></label>
+<label class="f">UT/Contract No<input id="f_ut"></label>
+<label>Style<input id="f_style"></label>
+<label>Order Plan<input id="f_plan" type="number" min="0"></label>
+<label>Input QTY/pcs<input id="f_in" type="number" min="0"></label>
+<label style="flex-direction:row;align-items:center;gap:6px"><input id="f_lock" type="checkbox" style="width:auto"> 🔒 ទប់ Input QTY (Excel upload មិនសរសេរជាន់)</label>
+<label>Daily Output<input id="f_daily" type="number" min="0"></label>
+<label>Cuttable<input id="f_cut" type="number" min="0"></label>
+<label>Sewing<input id="f_sew" type="number" min="0"></label>
+<label>OnLine date<input id="f_on" type="date"></label>
+<label>ស្ថានភាព<select id="f_st"><option value="">ស្វ័យប្រវត្តិ (តាម Remark)</option><option value="run">កំពុងផលិត</option><option value="oth">រង់ចាំផលិត</option><option value="end">បញ្ចប់</option></select></label>
+<label class="f">Remark<input id="f_rem"></label>
+</div>
+<div class="ft"><button type="button" onclick="dg.close()">បោះបង់</button><button type="button" class="p" onclick="save()">រក្សាទុក</button></div>
+</form></dialog>
+
+<dialog id="dh2"><div style="font-weight:600;margin-bottom:10px">ថ្ងៃឈប់សម្រាក / ថ្ងៃបុណ្យ (ថ្ងៃអាទិត្យរំលងស្រាប់)</div>
+<div class="g"><label>ចាប់ពីថ្ងៃ<input id="h_d" type="date"></label><label>ដល់ថ្ងៃ (បើច្រើនថ្ងៃ)<input id="h_e" type="date"></label><label class="f">ឈ្មោះ<input id="h_n"></label></div>
+<div class="ft"><button type="button" onclick="dh2.close()">បិទ</button><button type="button" class="p" onclick="addHol()">+ បន្ថែម</button></div>
+<div class="wrap" style="margin-top:12px;max-height:240px;overflow:auto"><table style="min-width:0"><tbody id="hl"></tbody></table></div></dialog>
+
+<dialog id="ov" style="max-width:1040px;width:96%"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px"><div><div id="ovh" style="font-weight:600;font-size:1.05rem"></div><div id="ovs" style="font-size:.78rem;color:var(--mut)"></div></div><div style="display:flex;gap:6px"><button type="button" onclick="printOv()">Print</button><button type="button" onclick="ov.close()">បិទ</button></div></div><div id="ovb"></div></dialog>
+
+<dialog id="cg" style="max-width:700px;width:94%"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>សញ្ញា update និងប្រវត្តិ Upload</b><button type="button" onclick="cg.close()">បិទ</button></div><div id="cgb" style="max-height:62vh;overflow:auto;font-size:.88rem;line-height:1.6"></div></dialog>
+
+<dialog id="cv" style="max-width:460px"><div style="font-weight:600;margin-bottom:8px">បង្ហាញ / លាក់ ជួរឈរក្នុងតារាង</div><div id="cvb" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:.88rem"></div><div class="ft"><button type="button" onclick="allCols()">បង្ហាញទាំងអស់</button><button type="button" class="p" onclick="cv.close()">បិទ</button></div></dialog>
+
+<dialog id="cd" style="max-width:560px;width:94%"><div id="cdt" style="font-weight:600;margin-bottom:6px"></div><div id="cdm" style="color:var(--mut);font-size:.8rem;margin-bottom:8px"></div><div id="cdb" class="wrap" style="max-height:60vh;overflow:auto"></div><div class="ft"><button type="button" onclick="cd.close()">បិទ</button></div></dialog>
+<dialog id="ac" style="max-width:780px;width:96%"><div id="act" style="font-weight:600;margin-bottom:6px"></div><div id="acs" style="margin-bottom:8px"></div><label style="display:flex;align-items:center;gap:4px;margin-bottom:8px"><input type="checkbox" id="ac_w" onchange="alWait=this.checked;alRender()"> រួមទាំងរង់ចាំផលិត</label><div id="acb" class="wrap" style="max-height:55vh;overflow:auto"></div><div class="ft"><button type="button" class="p" onclick="alSave()">💾 រក្សាទុក</button><button type="button" onclick="ac.close()">បិទ</button></div></dialog>
+<dialog id="ar" style="max-width:760px;width:96%"><div style="font-weight:600;margin-bottom:8px">📦 Archive ប្រចាំខែ</div><div id="arb" style="max-height:64vh;overflow:auto"></div><div class="ft"><button type="button" onclick="ar.close()">បិទ</button></div></dialog>
+<dialog id="dtp" style="max-width:460px;width:94%"><div style="font-weight:600;margin-bottom:10px">⬇ បង្កើត Template កត់ត្រាប្រចាំថ្ងៃ</div><div style="display:grid;gap:10px"><label>ខែ<br><input type="month" id="dtp_m" onchange="dtpInfo()"></label><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="dtp_o" onchange="dtpInfo()"> រួមទាំងថ្ងៃអាទិត្យ / ថ្ងៃឈប់</label><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="dtp_f" checked> បំពេញលេខដែលមានស្រាប់ក្នុងប្រព័ន្ធ</label><div id="dtp_i" style="font-size:.8rem;color:var(--mut)"></div></div><div class="ft"><button type="button" class="p" onclick="dayTplGo()">⬇ ទាញយក Excel</button><button type="button" onclick="dtp.close()">បិទ</button></div></dialog>
+<dialog id="dpv" style="max-width:780px;width:96%"><div style="font-weight:600;margin-bottom:8px">⬆ ត្រួតពិនិត្យមុននាំចូល (កត់ត្រាប្រចាំថ្ងៃ)</div><div id="dpvb" style="max-height:60vh;overflow:auto"></div><div class="ft"><button type="button" class="p" onclick="dayUpApply()">នាំចូល</button><button type="button" onclick="dpv.close()">បោះបង់</button></div></dialog>
+<dialog id="imd" style="max-width:640px;width:94%" tabindex="-1" onpaste="imgPaste(event)" ondragover="event.preventDefault()" ondrop="imgDrop(event)"><div id="imt" style="font-weight:600;margin-bottom:8px"></div><div id="imb" style="text-align:center"></div><div class="ft"><button type="button" class="p" id="im_p" onclick="document.getElementById('im_f').click()">📷 ជ្រើសរូប</button><input type="file" id="im_f" accept="image/*" hidden onchange="imgPick(this.files[0]);this.value=''"><button type="button" id="im_d" onclick="imgRemove()">🗑 លុបរូប</button><button type="button" onclick="imd.close()">បិទ</button></div><div style="font-size:.78rem;color:var(--mut);margin-top:8px">ឬ Ctrl+V ដើម្បី paste រូប · ឬអូសរូបមកទីនេះ (រូបត្រូវបានបង្រួមដោយស្វ័យប្រវត្តិ)</div></dialog>
+<dialog id="ck" style="max-width:640px;width:94%"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>ពិនិត្យទិន្នន័យ (ទិន្នន័យចម្លែក)</b><button type="button" onclick="ck.close()">បិទ</button></div><div style="font-size:.78rem;color:var(--mut);margin-bottom:6px">ចុចលើឈ្មោះជួរ ដើម្បីបើកកែ។ នេះគ្រាន់តែជាការព្រមាន មិនមែនកំហុសជានិច្ចទេ។</div><div id="ckb" style="max-height:60vh;overflow:auto;font-size:.88rem"></div></dialog>
+
+<dialog id="pv" style="max-width:640px"><div id="pvb" style="font-size:.9rem;line-height:1.7;max-height:60vh;overflow:auto"></div><div class="ft"><button onclick="pv.close()">បោះបង់</button><button class="p" onclick="applyImp()">យល់ព្រម នាំចូល</button></div></dialog>
+
+<dialog id="aua" style="max-width:860px;width:94%"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h3 style="margin:0">ពិនិត្យការចែក Sewing គ្រប់ Contract</h3><div id="aus" style="color:var(--mut);font-size:.82rem"></div></div><button type="button" onclick="aua.close()">បិទ</button></div><div id="auh" style="margin-top:12px"></div><div id="aub" style="margin-top:8px"></div><div id="aua_btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="p" onclick="auFix()">កំណត់ Sewing = ផលបូកចែក (ដែលបានជ្រើស)</button><button type="button" onclick="auDel(false)">🗑 លុបការចែក (ដែលបានជ្រើស)</button><button type="button" onclick="auDel(true)" style="color:var(--bad)">🗑 លុបការចែកទាំងអស់គ្រប់ Contract</button></div></dialog>
+<div id="prt"></div>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+<script src="js/01-core.js"></script>
+<script src="js/02-line-monitor.js"></script>
+<script src="js/03-allocation.js"></script>
+<script src="js/04-daily-log.js"></script>
+<script src="js/05-archive-upload.js"></script>
+<script src="js/06-daily-template-xlsx.js"></script>
+<script src="js/07-images.js"></script>
+<script src="js/08-sidebar.js"></script>
+<script src="js/09-print-risk.js"></script>
+<script src="js/10-table-render.js"></script>
+<script src="js/11-form-holidays.js"></script>
+<script src="js/12-excel-import-export.js"></script>
+<script src="js/13-backup-restore.js"></script>
+<script src="js/14-feature-filters-cards.js"></script>
+<script src="js/15-feature-gantt.js"></script>
+<script src="js/16-feature-dashboard.js"></script>
+<script src="js/17-feature-allocation-history.js"></script>
+<script src="js/18-feature-daily-report.js"></script>
+<script src="js/19-my-features.js"></script>
+<script src="js/20-feature-allocation-audit.js"></script>
+<script src="js/99-init.js"></script>
+</body>
+</html>
