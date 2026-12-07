@@ -274,14 +274,55 @@
     setTimeout(() => E.focus(), 50);
   }
 
+  /* ===== Loading overlay (ទាញទិន្នន័យពី Cloud) ===== */
+  let loadEl = null, slowT = null;
+  function showLoad(msg) {
+    if (!document.getElementById('clLoadStyle')) {
+      const st = document.createElement('style');
+      st.id = 'clLoadStyle';
+      st.textContent =
+        '#cloudLoad{position:fixed;inset:0;z-index:9990;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(15,23,42,.72);backdrop-filter:blur(4px);color:#fff;font-family:"Kantumruy Pro",system-ui,sans-serif;text-align:center;padding:20px;animation:clIn .2s}' +
+        '#cloudLoad .cl-sp{width:54px;height:54px;border-radius:50%;border:5px solid rgba(255,255,255,.25);border-top-color:#fff;animation:clSpin .8s linear infinite}' +
+        '#cloudLoad .cl-t{font-size:1.05rem;font-weight:600}' +
+        '#cloudLoad .cl-s{font-size:.82rem;opacity:.75;min-height:18px}' +
+        '#cloudLoad .cl-bar{width:220px;max-width:70vw;height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}' +
+        '#cloudLoad .cl-bar i{display:block;height:100%;width:40%;background:#60a5fa;border-radius:2px;animation:clBar 1.1s ease-in-out infinite}' +
+        '@keyframes clSpin{to{transform:rotate(360deg)}}' +
+        '@keyframes clBar{0%{margin-left:-40%}100%{margin-left:100%}}' +
+        '@keyframes clIn{from{opacity:0}to{opacity:1}}' +
+        '@media (prefers-reduced-motion:reduce){#cloudLoad .cl-sp,#cloudLoad .cl-bar i{animation-duration:2.5s}}';
+      document.head.appendChild(st);
+    }
+    if (!loadEl) {
+      loadEl = document.createElement('div');
+      loadEl.id = 'cloudLoad';
+      loadEl.setAttribute('role', 'status');
+      loadEl.setAttribute('aria-live', 'polite');
+      loadEl.innerHTML = '<div class="cl-sp"></div><div class="cl-t"></div><div class="cl-bar"><i></i></div><div class="cl-s"></div>';
+      document.body.appendChild(loadEl);
+    }
+    loadEl.querySelector('.cl-t').textContent = msg || 'កំពុងទាញទិន្នន័យពី Cloud...';
+    loadEl.querySelector('.cl-s').textContent = '';
+    clearTimeout(slowT);
+    slowT = setTimeout(() => { if (loadEl) loadEl.querySelector('.cl-s').textContent = 'ប្រើពេលយូរជាងធម្មតា... សូមរង់ចាំ ឬពិនិត្យអ៊ីនធឺណិត'; }, 8000);
+  }
+  function hideLoad() {
+    clearTimeout(slowT);
+    if (loadEl) { loadEl.remove(); loadEl = null; }
+  }
+
   async function start() {
-    const { data } = await supa.auth.getSession();
-    if (!data.session) { showLogin(); return; }
-    if (!userName) makeSettings(data.session.user.email);
+    showLoad('កំពុងពិនិត្យគណនី...');
+    let session = null;
+    try { session = (await supa.auth.getSession()).data.session; } catch (e) { console.warn(e); }
+    if (!session) { hideLoad(); showLogin(); return; }
+    if (!userName) makeSettings(session.user.email);
     try {
       status('កំពុងទាញទិន្នន័យ...');
-      if (await pull()) { ready = true; status('បានភ្ជាប់'); push(); }
-    } catch (e) { console.warn(e); status('Offline (មិនទាន់ sync)'); }
+      showLoad('កំពុងទាញទិន្នន័យពី Cloud...');
+      if (await pull()) { ready = true; status('បានភ្ជាប់'); hideLoad(); push(); }
+      /* បើ pull() ត្រឡប់ false ទំព័រកំពុង reload — រក្សា overlay រហូតដល់ reload */
+    } catch (e) { console.warn(e); status('Offline (មិនទាន់ sync)'); hideLoad(); }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
