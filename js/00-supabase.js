@@ -71,14 +71,14 @@
     o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center';
     o.innerHTML = '<div style="background:#fff;padding:24px;border-radius:10px;width:300px;display:flex;flex-direction:column;gap:10px">' +
       '<b style="font-size:16px">ចូលប្រើប្រាស់</b>' +
-      '<input id="clE" type="email" placeholder="អ៊ីមែល" style="padding:8px">' +
+      '<input id="clE" type="text" autocapitalize="none" placeholder="ឈ្មោះអ្នកប្រើ" style="padding:8px">' +
       '<input id="clP" type="password" placeholder="ពាក្យសម្ងាត់" style="padding:8px">' +
       '<button id="clB" style="padding:8px">ចូល</button>' +
       '<div id="clM" style="color:#c00;font-size:12px">' + (msg || '') + '</div></div>';
     document.body.appendChild(o);
     const go = async () => {
-      const { error } = await supa.auth.signInWithPassword({ email: o.querySelector('#clE').value.trim(), password: o.querySelector('#clP').value });
-      if (error) o.querySelector('#clM').textContent = 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ';
+      const { error } = await supa.auth.signInWithPassword({ email: (v => v.includes('@') ? v : v + '@production.local')(o.querySelector('#clE').value.trim().toLowerCase()), password: o.querySelector('#clP').value });
+      if (error) o.querySelector('#clM').textContent = 'ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ';
       else { o.remove(); start(); }
     };
     o.querySelector('#clB').onclick = go;
