@@ -1,5 +1,5 @@
 /* Upload Template · ប្រៀបធៀប · Export Excel */
-const H={"\u7ec4\u522b":"line","\u5408\u540c\u53f7":"ut","\u6b3e\u53f7":"style","\u8ba2\u5355\u6570":"plan","\u6392\u5355\u6570/\u4ef6":"inq","\u7ec4\u65e5\u4ea7\u91cf":"daily","\u751f\u4ea7\u5929\u6570":"days","\u8ba1\u5212\u4e0a\u7ebf\u65e5\u671f":"on","\u8ba1\u5212\u4e0b\u7ebf\u65e5\u671f":"fin","\u5907\u6ce8":"rem"};
+const H={"\u7ec4\u522b":"line","\u5408\u540c\u53f7":"ut","\u6b3e\u53f7":"style","\u8ba2\u5355\u6570":"plan","\u6392\u5355\u6570/\u4ef6":"inq","\u7ec4\u65e5\u4ea7\u91cf":"daily","\u751f\u4ea7\u5929\u6570":"days","\u8ba1\u5212\u4e0a\u7ebf\u65e5\u671f":"on","\u8ba1\u5212\u4e0b\u7ebf\u65e5\u671f":"fin","\u5907\u6ce8":"rem","PO":"po","po":"po","PO#":"po","PO\u53f7":"po","PO\u53f7\u7801":"po","\u5ba2\u6237PO":"po","\u5ba2\u6237\u8ba2\u5355\u53f7":"po"};
 const iso=v=>typeof v==="number"&&v>20000?new Date(Math.floor(v-25569)*864e5).toISOString().slice(0,10):"";
 const cl=s=>String(s).replace(/\s/g,"");
 function keys(a){const s={};return a.map(r=>{const k=[r.line,r.ut,r.style].join("|");s[k]=(s[k]||0)+1;return k+"|"+s[k]})}
@@ -20,19 +20,19 @@ function parse(wb){
    const g=k=>r[col[k]];
    const ut=String(g("ut")||"").trim();
    if(typeof g("line")!=="number"||!ut)continue;
-   out.push({line:g("line"),date:day,ut,style:String(g("style")||"").trim(),plan:N(g("plan")),inq:N(g("inq")),daily:Math.round(N(g("daily"))),days:Math.round(N(g("days"))),on:iso(g("on")),fin:iso(g("fin")),rem:String(g("rem")||"").replace(/\s+/g," ").trim()});
+   out.push({line:g("line"),date:day,ut,style:String(g("style")||"").trim(),...(String(g("po")||"").trim()?{po:String(g("po")).trim()}:{}),plan:N(g("plan")),inq:N(g("inq")),daily:Math.round(N(g("daily"))),days:Math.round(N(g("days"))),on:iso(g("on")),fin:iso(g("fin")),rem:String(g("rem")||"").replace(/\s+/g," ").trim()});
   }
   return{sheet:n,day,rows:out};
  }
  return null;
 }
 function reportData(){
- const H=["Line","Date","UT/Contract No","Style","Order Plan","Input QTY","Cuttable","% Cuttable","Cuttable +/-","Sewing","% Sewing","Sewing +/-","Daily Output","Production days","OnLine date","Finish date","Alert","Status","Remark"];
+ const H=["Line","Date","UT/Contract No","Style","PO","Order Plan","Input QTY","Cuttable","% Cuttable","Cuttable +/-","Sewing","% Sewing","Sewing +/-","Daily Output","Production days","OnLine date","Finish date","Alert","Status","Remark"];
  const ST={run:"Running",oth:"Waiting",end:"Finished"},o={run:[],oth:[],end:[],H};
  const v=x=>x==null||x===""?"":x,p=x=>x==null?"":+x.toFixed(1);
  rows.forEach(r=>{
   const k=calc(r),st=stat(r),lv=lateLv(r,k);
-  o[st].push([r.line,fd(r.date),r.ut,r.style,N(r.plan),N(r.inq),v(r.cut),p(k.pc),v(k.dc),v(r.sew),p(k.ps),v(k.ds),N(r.daily),k.days,fd(r.on),fd(k.fin),lv==2?"LATE":lv==1?"SOON":"",ST[st],r.rem||""]);
+  o[st].push([r.line,fd(r.date),r.ut,r.style,r.po||"",N(r.plan),N(r.inq),v(r.cut),p(k.pc),v(k.dc),v(r.sew),p(k.ps),v(k.ds),N(r.daily),k.days,fd(r.on),fd(k.fin),lv==2?"LATE":lv==1?"SOON":"",ST[st],r.rem||""]);
 
  });
 
@@ -42,7 +42,7 @@ function xlsx(){
  if(typeof XLSX==="undefined"){msg("មិនអាចបង្កើត Excel បានទេ (library មិនទាន់ផ្ទុក ត្រូវការអ៊ីនធឺណិត)",1);return}
  const d=reportData(),wb=XLSX.utils.book_new();
  [["Running",d.run],["Waiting",d.oth],["Finished",d.end]].forEach(([n,a])=>{
-  const ws=XLSX.utils.aoa_to_sheet([d.H,...a]);ws["!cols"]=d.H.map((h,i)=>({wch:i===2||i===18?20:12}));
+  const ws=XLSX.utils.aoa_to_sheet([d.H,...a]);ws["!cols"]=d.H.map((h,i)=>({wch:i===2||i===19?20:12}));
   XLSX.utils.book_append_sheet(wb,ws,n);
  });
 

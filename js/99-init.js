@@ -5,7 +5,7 @@ try{
  if(u){
   if(["run","oth","end","mon","day","gnt","dsh"].includes(u.tab))tab=u.tab;
   if(u.fm&&/^(\d{4}-\d{2}|-)$/.test(u.fm)){$("fm").innerHTML='<option value="">ខែទាំងអស់</option><option value="'+u.fm+'">'+u.fm+'</option>';$("fm").value=u.fm}
-  if(Number.isInteger(u.sc)&&u.sc>=-1&&u.sc<SK.length){sc=(!ls("prod_sc_v2")&&u.sc>=3)?u.sc+1:u.sc;sd=u.sd===-1?-1:1;try{localStorage.setItem("prod_sc_v2","1")}catch(e){}}
+  if(Number.isInteger(u.sc)&&u.sc>=-1&&u.sc<SK.length){sc=(!ls("prod_sc_v2")&&u.sc>=3)?u.sc+1:u.sc;if(!ls("prod_cols_sc3")&&sc>=5)sc++;sd=u.sd===-1?-1:1;try{localStorage.setItem("prod_sc_v2","1");localStorage.setItem("prod_cols_sc3","1")}catch(e){}}
   $("q").value=String(u.q||"");
   if(u.fl&&rows.some(r=>String(r.line)===String(u.fl))){$("fl").innerHTML='<option value="">Line ទាំងអស់</option><option>'+esc(u.fl)+'</option>';$("fl").value=String(u.fl)}
  }

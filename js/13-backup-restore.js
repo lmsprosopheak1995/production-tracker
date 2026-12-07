@@ -8,7 +8,7 @@ async function backup(){
 function cleanLogs(a){return(Array.isArray(a)?a:[]).filter(g=>g&&typeof g==="object"&&DRE.test(String(g.d))).map(g=>({d:String(g.d),cut:N(g.cut),sew:N(g.sew)}))}
 function cleanRow(r){
  if(!r||typeof r!=="object"||Array.isArray(r)||!N(r.line))return null;
- const dt=v=>DRE.test(String(v||""))?String(v):"",o={line:N(r.line),date:dt(r.date),ut:String(r.ut??""),style:String(r.style??""),on:dt(r.on),fin:dt(r.fin),rem:String(r.rem??"")};
+ const dt=v=>DRE.test(String(v||""))?String(v):"",o={line:N(r.line),date:dt(r.date),ut:String(r.ut??""),style:String(r.style??""),po:String(r.po??"").slice(0,80),on:dt(r.on),fin:dt(r.fin),rem:String(r.rem??"")};
  ["plan","inq","daily","days"].forEach(k=>o[k]=Math.max(0,N(r[k])));
  ["cut","sew"].forEach(k=>o[k]=r[k]===""||r[k]==null?"":N(r[k]));
  if(["run","oth","end"].includes(r.st))o.st=r.st;

@@ -1,6 +1,6 @@
 /* Form បន្ថែម/កែ · ថ្ងៃឈប់ · persist */
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-const F={line:"f_line",date:"f_date",ut:"f_ut",style:"f_style",plan:"f_plan",inq:"f_in",daily:"f_daily",cut:"f_cut",sew:"f_sew",on:"f_on",st:"f_st",rem:"f_rem"};
+const F={line:"f_line",date:"f_date",ut:"f_ut",style:"f_style",po:"f_po",plan:"f_plan",inq:"f_in",daily:"f_daily",cut:"f_cut",sew:"f_sew",on:"f_on",st:"f_st",rem:"f_rem"};
 function openF(i=-1){
  edit=i;const r=i>=0?rows[i]:{date:tod()};
  for(const k in F)$(F[k]).value=r[k]??"";
@@ -9,7 +9,7 @@ function openF(i=-1){
 }
 function save(){
  const r={};for(const k in F)r[k]=$(F[k]).value;
- r.ut=r.ut.trim();r.style=r.style.trim();
+ r.ut=r.ut.trim();r.style=r.style.trim();r.po=r.po.trim();
  if(!N(r.line)||!r.ut){alert("សូមបញ្ចូល Line និង Contract No");return}
  r.line=N(r.line);
  ["plan","inq","daily"].forEach(k=>r[k]=Math.max(0,N(r[k])));

@@ -36,7 +36,7 @@ const ymd=d=>{const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(
 const tod=()=>ymd(new Date());
 const isOff=d=>d.getDay()===0||hol.some(h=>h.d===ymd(d));
 
-const hit=(r,q)=>!q||(String(r.ut||"")+" "+String(r.style||"")+" "+String(r.rem||"")).toLowerCase().includes(q);
+const hit=(r,q)=>!q||(String(r.ut||"")+" "+String(r.style||"")+" "+String(r.po||"")+" "+String(r.rem||"")).toLowerCase().includes(q);
 function setTab(t){tab=t;qf="";sel.clear();render()}
 const PL={run:"កំពុងផលិត",end:"បញ្ចប់",oth:"រង់ចាំផលិត"};
 const pct=(a,b)=>a===""||a==null||!N(b)?null:N(a)/N(b)*100;
@@ -51,9 +51,9 @@ function lateLv(r,k){
  const n=Math.round((new Date(k.fin+"T00:00:00")-new Date(tod()+"T00:00:00"))/864e5);
  return n<0?2:n<=3?1:0;
 }
-const HD=["Line","Date of day","UT/Contract No","រូប","Style","Order Plan","Input QTY","Cuttable","% Cuttable","ខ្វះ-លើស","Sewing","% Sewing","ខ្វះ-លើស","Daily Output","Prod. days","OnLine date","Finish date","ស្ថានភាព","Remark","អាប់ដេត"];
+const HD=["Line","Date of day","UT/Contract No","រូប","Style","PO","Order Plan","Input QTY","Cuttable","% Cuttable","ខ្វះ-លើស","Sewing","% Sewing","ខ្វះ-លើស","Daily Output","Prod. days","OnLine date","Finish date","ស្ថានភាព","Remark","អាប់ដេត"];
 const nz=v=>v===""||v==null?null:N(v);
-const SK=[r=>N(r.line),r=>r.date||"",r=>r.ut||"",r=>imgUrl.has(imgKey(r.style))?0:1,r=>r.style||"",r=>N(r.plan),r=>N(r.inq),r=>nz(r.cut),(r,k)=>k.pc,(r,k)=>k.dc,r=>nz(r.sew),(r,k)=>k.ps,(r,k)=>k.ds,r=>N(r.daily),(r,k)=>k.days,r=>r.on||"",(r,k)=>k.fin||"",r=>stat(r),r=>r.rem||"",r=>r.hl==="new"?0:r.hl==="chg"?1:null];
+const SK=[r=>N(r.line),r=>r.date||"",r=>r.ut||"",r=>imgUrl.has(imgKey(r.style))?0:1,r=>r.style||"",r=>r.po||"",r=>N(r.plan),r=>N(r.inq),r=>nz(r.cut),(r,k)=>k.pc,(r,k)=>k.dc,r=>nz(r.sew),(r,k)=>k.ps,(r,k)=>k.ds,r=>N(r.daily),(r,k)=>k.days,r=>r.on||"",(r,k)=>k.fin||"",r=>stat(r),r=>r.rem||"",r=>r.hl==="new"?0:r.hl==="chg"?1:null];
 let sc=-1,sd=1;
 function setSort(c){if(sc===c){if(sd===1)sd=-1;else{sc=-1;sd=1}}else{sc=c;sd=1}render()}
 function sorted(){
