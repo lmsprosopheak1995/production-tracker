@@ -19,24 +19,19 @@ function sbItems(cn){
   {i:"🖨",t:"Print",a:"window.print()"},
   {i:"🖨",t:"Print តាម Line",a:"printReport(lineGroups(),tod())"},
   {h:"ប្រព័ន្ធ"},
-  {i:"💾",t:"Backup",a:"backup()"},
-  {i:"♻",t:"Restore",a:"$('fr').click()"},
   {i:"⚙",t:"ជួរឈរ",a:"showCols();cv.showModal()"},
   {i:"🌓",t:"Dark / Light",a:"toggleTheme()"}
  ];
 }
 function renderSidebar(cn){
  const sb=$("sb");if(!sb)return;
- const lb=+ls("prod_lastbk")||0,days=lb?Math.floor((Date.now()-lb)/864e5):null;
- const bk=lb?(days===0?"Backup ចុងក្រោយ៖ ថ្ងៃនេះ":"Backup ចុងក្រោយ៖ "+days+" ថ្ងៃមុន"):"មិនទាន់ធ្លាប់ Backup";
- const bad=!lb||days>7;
  sb.innerHTML=`<div class="sbh"><span class="lb"><b>🏭 ផលិតកម្ម</b></span><button type="button" class="sbc" onclick="sbToggle()" title="បង្រួម / ពង្រីក Menu" aria-label="Toggle menu">☰</button></div>`
   +sbItems(cn).map(x=>{
    if(x.h)return `<h6><span>${x.h}</span></h6>`;
    const act=x.tab?`setTab('${x.tab}')`:x.a,on=x.tab&&x.tab===tab,n=x.n;
    return `<button type="button" class="sbi${on?" on":""}${x.pr?" pr":""}" onclick="${act};sbClose()" title="${esc(x.t)}"><span class="ic">${x.i}</span><span class="lb">${esc(x.t)}</span>${n!=null?`<span class="nb${x.warn&&n>0?" wn":""}">${n}</span>`:""}</button>`;
   }).join("")
-  +`<div class="sbf lb" style="${bad?"color:var(--bad)":""}">${bk}</div>`;
+;
 }
 function sbSet(min){document.body.classList.toggle("sbmin",min);try{localStorage.setItem("prod_sb",min?"min":"open")}catch(e){}}
 function sbToggle(){if((window.innerWidth||1400)<900)document.body.classList.toggle("sbopen");else sbSet(!document.body.classList.contains("sbmin"))}

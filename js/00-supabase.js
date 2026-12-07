@@ -9,9 +9,13 @@
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
   const getD = () => { try { return JSON.parse(localStorage.getItem('cloud_dirty') || '[]'); } catch (e) { return []; } };
   const setD = a => _set.call(localStorage, 'cloud_dirty', JSON.stringify(a));
-  let applying = false, ready = false, timer = null, badge = null;
+  let applying = false, ready = false, timer = null, curStatus = 'កំពុងភ្ជាប់...', lastOk = null, userName = '';
 
-  function status(t) { if (badge) badge.firstChild.textContent = '☁ ' + t; }
+  function status(t) {
+    curStatus = t;
+    if (/បានរក្សាទុក|បានភ្ជាប់/.test(t)) lastOk = new Date();
+    refreshSet();
+  }
 
   function mark(k) {
     if (applying || !synced(k)) return;
@@ -57,18 +61,159 @@
     return true;
   }
 
-  function makeBadge(email) {
-    const name = String(email || '').replace('@production.local', '');
-    badge = document.createElement('div');
-    badge.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:9998;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #ccc;border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.15)';
-    badge.innerHTML = '<span>☁</span><b>👤 ' + name.replace(/</g, '&lt;') + '</b><button type="button" style="padding:4px 10px;cursor:pointer">🚪 ចាកចេញ</button>';
-    badge.lastChild.onclick = async () => {
+  /* ===== ការកំណត់ (Settings) ===== */
+  function setStyle() {
+    if (document.getElementById('csStyle')) return;
+    const st = document.createElement('style');
+    st.id = 'csStyle';
+    st.textContent =
+      '#cloudSet{border:0;border-radius:16px;padding:0;width:94%;max-width:420px;box-shadow:0 20px 50px rgba(0,0,0,.35);font-family:inherit}' +
+      '#cloudSet::backdrop{background:rgba(0,0,0,.5)}' +
+      '#cloudSet .cs-h{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid rgba(128,128,128,.25);font-weight:700;font-size:1.05rem}' +
+      '#cloudSet .cs-x{border:0;background:none;font-size:20px;cursor:pointer;color:inherit}' +
+      '#cloudSet .cs-b{padding:16px 20px;display:flex;flex-direction:column;gap:16px}' +
+      '#cloudSet .cs-s{border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:12px 14px}' +
+      '#cloudSet .cs-t{font-size:.78rem;opacity:.65;margin-bottom:6px;font-weight:600}' +
+      '#cloudSet .cs-r{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;margin:3px 0}' +
+      '#cloudSet input{box-sizing:border-box;width:100%;padding:9px 11px;font:inherit;border:1.5px solid rgba(128,128,128,.4);border-radius:8px;background:transparent;color:inherit;margin-bottom:8px}' +
+      '#cloudSet button.cs-btn{width:100%;padding:9px;font:inherit;font-weight:600;border-radius:8px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;cursor:pointer}' +
+      '#cloudSet button.cs-p{background:#2563eb;border-color:#2563eb;color:#fff}' +
+      '#cloudSet button.cs-d{color:#dc2626;border-color:#dc2626}' +
+      '#cloudSet button:disabled{opacity:.6;cursor:wait}' +
+      '#cloudSet .cs-m{font-size:.8rem;min-height:16px;margin-top:6px}' +
+      '#cloudSetFab{position:fixed;right:12px;bottom:12px;z-index:9998;width:44px;height:44px;border-radius:50%;border:1px solid #ccc;background:#fff;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}';
+    document.head.appendChild(st);
+  }
+
+  function esc2(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  function buildSet() {
+    setStyle();
+    let d = document.getElementById('cloudSet');
+    if (d) return d;
+    d = document.createElement('dialog');
+    d.id = 'cloudSet';
+    d.innerHTML =
+      '<div class="cs-h"><span>⚙ ការកំណត់</span><button type="button" class="cs-x" id="csClose" aria-label="បិទ">✕</button></div>' +
+      '<div class="cs-b">' +
+        '<div class="cs-s"><div class="cs-t">គណនី</div>' +
+          '<div class="cs-r"><span>អ្នកប្រើ</span><b id="csUser"></b></div></div>' +
+        '<div class="cs-s"><div class="cs-t">☁ Cloud Sync (Supabase)</div>' +
+          '<div class="cs-r"><span>ស្ថានភាព</span><b id="csSt"></b></div>' +
+          '<div class="cs-r"><span>ជោគជ័យចុងក្រោយ</span><span id="csTime">–</span></div>' +
+          '<button type="button" class="cs-btn cs-p" id="csSync" style="margin-top:10px">🔄 Sync ឥឡូវនេះ</button>' +
+          '<div class="cs-m" id="csSM"></div></div>' +
+        '<div class="cs-s"><div class="cs-t">ប្តូរពាក្យសម្ងាត់</div>' +
+          '<input id="csP1" type="password" autocomplete="new-password" placeholder="ពាក្យសម្ងាត់ថ្មី (យ៉ាងតិច ៨ តួ)">' +
+          '<input id="csP2" type="password" autocomplete="new-password" placeholder="បញ្ជាក់ពាក្យសម្ងាត់ថ្មី">' +
+          '<button type="button" class="cs-btn" id="csPw">ប្តូរពាក្យសម្ងាត់</button>' +
+          '<div class="cs-m" id="csPM"></div></div>' +
+        '<button type="button" class="cs-btn cs-d" id="csOut">🚪 ចាកចេញ</button>' +
+      '</div>';
+    document.body.appendChild(d);
+    const $ = id => d.querySelector('#' + id);
+    $('csClose').onclick = () => d.close();
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });
+
+    $('csSync').onclick = async () => {
+      const b = $('csSync'), m = $('csSM');
+      b.disabled = true; m.textContent = 'កំពុង sync...'; m.style.color = '';
+      try {
+        if (!(await pull())) return;
+        const dirty = getD();
+        for (const k of Object.keys(localStorage)) if (synced(k) && !dirty.includes(k)) dirty.push(k);
+        setD(dirty);
+        ready = true;
+        await push();
+        m.textContent = '✔ Sync រួចរាល់'; m.style.color = '#16a34a';
+      } catch (e) { m.textContent = '✖ Sync មិនបាន'; m.style.color = '#dc2626'; console.warn(e); }
+      b.disabled = false; refreshSet();
+    };
+
+    $('csPw').onclick = async () => {
+      const a = $('csP1').value, b2 = $('csP2').value, m = $('csPM');
+      m.style.color = '#dc2626';
+      if (a.length < 8) { m.textContent = 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៨ តួ'; return; }
+      if (a !== b2) { m.textContent = 'ពាក្យសម្ងាត់មិនដូចគ្នា'; return; }
+      const { error } = await supa.auth.updateUser({ password: a });
+      if (error) { m.textContent = 'ប្តូរមិនបាន៖ ' + error.message; return; }
+      m.style.color = '#16a34a'; m.textContent = '✔ បានប្តូរពាក្យសម្ងាត់';
+      $('csP1').value = ''; $('csP2').value = '';
+    };
+
+    $('csOut').onclick = async () => {
       if (!confirm('ចាកចេញពីគណនី?')) return;
-      await push();
+      try { await push(); } catch (e) {}
       await supa.auth.signOut();
       location.reload();
     };
-    document.body.appendChild(badge);
+    return d;
+  }
+
+  function refreshSet() {
+    const d = document.getElementById('cloudSet');
+    if (d) {
+      d.querySelector('#csUser').textContent = userName;
+      const st = d.querySelector('#csSt');
+      st.textContent = curStatus;
+      st.style.color = /មិនបាន|Offline/.test(curStatus) ? '#dc2626' : '#16a34a';
+      d.querySelector('#csTime').textContent = lastOk ? lastOk.toLocaleTimeString('en-GB') : '–';
+    }
+    const it = document.getElementById('cloudSetBtn');
+    if (it) it.dataset.warn = /មិនបាន|Offline/.test(curStatus) ? '1' : '';
+    const lab = document.getElementById('cloudSetBtn');
+    if (lab) {
+      const w = document.createTreeWalker(lab, NodeFilter.SHOW_TEXT);
+      let n; while ((n = w.nextNode())) if (/ការកំណត់/.test(n.nodeValue)) n.nodeValue = 'ការកំណត់' + (lab.dataset.warn ? ' ⚠' : '');
+    }
+  }
+
+  function openSet() { const d = buildSet(); refreshSet(); if (!d.open) d.showModal(); }
+
+  /* បន្ថែមម៉ឺនុយ "ការកំណត់" ក្នុង sidebar (ចម្លងរចនាបថពី "Dark / Light") */
+  function addMenu() {
+    if (document.getElementById('cloudSetBtn')) return true;
+    const sbEl = document.getElementById('sb');
+    if (!sbEl) return false;
+    let hit = null;
+    sbEl.querySelectorAll('*').forEach(e => {
+      if (/Dark\s*\/\s*Light/.test(e.textContent) && ![...e.children].some(c => /Dark\s*\/\s*Light/.test(c.textContent))) hit = e;
+    });
+    if (!hit) return false;
+    const item = hit.closest('[onclick],button,a') || hit;
+    const clone = item.cloneNode(true);
+    clone.id = 'cloudSetBtn';
+    clone.removeAttribute('onclick');
+    clone.onclick = e => { e.preventDefault(); e.stopPropagation(); openSet(); };
+    const w = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      if (/Dark\s*\/\s*Light/.test(n.nodeValue)) n.nodeValue = 'ការកំណត់';
+      else if (n.nodeValue.trim()) n.nodeValue = '⚙';
+    }
+    item.parentNode.insertBefore(clone, item.nextSibling);
+    const fab = document.getElementById('cloudSetFab'); if (fab) fab.remove();
+    refreshSet();
+    return true;
+  }
+
+  function makeSettings(email) {
+    userName = String(email || '').replace('@production.local', '');
+    buildSet();
+    if (!addMenu()) {
+      setTimeout(() => {
+        if (!document.getElementById('cloudSetBtn') && !document.getElementById('cloudSetFab')) {
+          setStyle();
+          const f = document.createElement('button');
+          f.id = 'cloudSetFab'; f.type = 'button'; f.textContent = '⚙'; f.title = 'ការកំណត់';
+          f.onclick = openSet;
+          document.body.appendChild(f);
+        }
+      }, 1500);
+    }
+    const sbEl = document.getElementById('sb');
+    if (sbEl) new MutationObserver(() => { if (!document.getElementById('cloudSetBtn')) addMenu(); }).observe(sbEl, { childList: true, subtree: true });
+    refreshSet();
   }
 
   function showLogin(msg) {
@@ -129,7 +274,7 @@
   async function start() {
     const { data } = await supa.auth.getSession();
     if (!data.session) { showLogin(); return; }
-    if (!badge) makeBadge(data.session.user.email);
+    if (!userName) makeSettings(data.session.user.email);
     try {
       status('កំពុងទាញទិន្នន័យ...');
       if (await pull()) { ready = true; status('បានភ្ជាប់'); push(); }
