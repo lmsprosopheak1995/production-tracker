@@ -1,0 +1,98 @@
+/* ERP theme v2 — ផ្ទុកក្រោយ features.css · ប្តូរតែរូបរាង (ពណ៌ ស្រមោល ជ្រុង) មិនប៉ះ layout */
+
+/* ---------- Tokens (Light) · Dark mode ប្រើតម្លៃពី theme.css ---------- */
+:root{
+  --bg:#eef2f7; --card:#ffffff; --bd:#e2e8f0; --tx:#0f172a; --mut:#64748b;
+  --hd:#f1f5f9; --hdt:#334155; --ac:#2563eb; --onac:#ffffff;
+  --ok:#15803d; --bad:#dc2626; --warn:#b45309;
+  --sh:0 1px 2px rgba(15,23,42,.05),0 2px 6px rgba(15,23,42,.06);
+  --sh2:0 8px 24px rgba(15,23,42,.14);
+  --sbbg:#0f172a; --sbtx:#cbd5e1; --sbmut:#64748b;
+}
+:root[data-theme="dark"]{--sh2:0 8px 24px rgba(0,0,0,.5)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sh2:0 8px 24px rgba(0,0,0,.5)}}
+
+/* ---------- Page title ---------- */
+h1{font-size:1.3rem;letter-spacing:.2px;padding:0 0 0 12px;border-left:4px solid var(--ac);line-height:1.3;margin:2px 0 16px}
+
+/* ---------- Sidebar (ងងឹត ទាំង Light/Dark) ---------- */
+.sb{background:var(--sbbg);border-right:1px solid rgba(255,255,255,.06);box-shadow:2px 0 14px rgba(15,23,42,.18);scrollbar-width:thin;scrollbar-color:#334155 transparent}
+.sb .sbh{border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:4px;padding-bottom:12px}
+.sb .sbh b{color:#fff;font-size:1.02rem}
+.sb button.sbc{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14)}
+.sb button.sbc:hover{background:rgba(255,255,255,.16)}
+.sb h6{color:var(--sbmut);font-weight:700;letter-spacing:.06em;margin-top:16px}
+.sb button.sbi{color:var(--sbtx);transition:background .15s,color .15s}
+.sb button.sbi:hover{background:rgba(255,255,255,.08);color:#fff}
+.sb button.sbi.on{background:linear-gradient(90deg,#2563eb,#3b82f6);color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(37,99,235,.4)}
+.sb button.sbi.pr{background:#2563eb;color:#fff;font-weight:600;margin-top:4px}
+.sb button.sbi.pr:hover{background:#1d4ed8}
+.sb .nb{background:rgba(255,255,255,.12);color:#e2e8f0;font-weight:600}
+.sb button.sbi.on .nb{background:rgba(255,255,255,.28);color:#fff}
+.sb .nb.wn{background:#dc2626;color:#fff}
+.sb .sbf{color:var(--sbmut)}
+body.sbmin .sb h6{background:rgba(255,255,255,.1)}
+.hamb{background:var(--sbbg);color:#fff;border:0;border-radius:10px;box-shadow:var(--sh2)}
+
+/* ---------- Summary cards ---------- */
+.sum div{position:relative;overflow:hidden;border-radius:12px;transition:box-shadow .15s,transform .15s}
+.sum div::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ac)}
+.sum div:nth-child(2)::before{background:#8b5cf6}
+.sum div:nth-child(3)::before{background:#0ea5e9}
+.sum div:nth-child(4)::before{background:#f59e0b}
+.sum div:nth-child(5)::before{background:#22c55e}
+.sum div:hover{box-shadow:var(--sh2);transform:translateY(-1px)}
+.sum b{letter-spacing:.2px}
+
+/* ---------- Toolbar ---------- */
+.bar input,.bar select,.bar button{border:1.5px solid var(--bd)}
+.bar input:hover,.bar select:hover,.bar button:hover{border-color:var(--ac)}
+.bar input:focus,.bar select:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 22%,transparent);outline:none}
+.bar button.p{font-weight:600;box-shadow:0 2px 6px color-mix(in srgb,var(--ac) 40%,transparent)}
+.bar button.p:hover{filter:brightness(1.08);color:var(--onac)}
+
+/* ---------- Alert strip + chips ---------- */
+.alert{box-shadow:var(--sh)}
+.x-chip{border:1.5px solid var(--bd);background:var(--card);font-weight:500}
+.x-chip:hover{border-color:var(--ac)}
+.x-chip.on{box-shadow:0 2px 8px color-mix(in srgb,var(--ac) 40%,transparent)}
+
+/* ---------- Table ---------- */
+.wrap{border:1px solid var(--bd);box-shadow:var(--sh)}
+th{background:var(--hd);color:var(--hdt);border-bottom:2px solid var(--bd);font-weight:700}
+#wrap td:first-child,#wrap td:last-child{background-color:var(--card)}
+tbody tr{transition:background .12s}
+tr:hover td{background:color-mix(in srgb,var(--ac) 7%,transparent)}
+th.sr:hover{filter:none;background:color-mix(in srgb,var(--ac) 12%,var(--hd))}
+
+/* ---------- Status pills ---------- */
+.pill{font-weight:700;letter-spacing:.1px}
+.pill.run{background:rgba(22,163,74,.15);color:#15803d}
+.pill.oth{background:rgba(217,119,6,.16);color:#b45309}
+:root[data-theme="dark"] .pill.run{color:#4ade80}
+:root[data-theme="dark"] .pill.oth{color:#fbbf24}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pill.run{color:#4ade80}:root:not([data-theme="light"]) .pill.oth{color:#fbbf24}}
+
+/* ---------- Product cards ---------- */
+.x-cd{border-radius:14px;box-shadow:var(--sh);transition:box-shadow .15s,transform .15s}
+.x-cd:hover{box-shadow:var(--sh2);transform:translateY(-2px)}
+.x-ci{background:#fff}
+.x-t{letter-spacing:.2px}
+.x-bar div{height:7px;border-radius:4px}
+.x-bar i{border-radius:4px;background:linear-gradient(90deg,var(--ac),color-mix(in srgb,var(--ac) 60%,#38bdf8))}
+.x-a button{border-radius:9px}
+.x-a button:hover{border-color:var(--ac);color:var(--ac)}
+
+/* ---------- Dashboard / Gantt ---------- */
+.x-sc,.dcard,.card{border-radius:12px;box-shadow:var(--sh)}
+.x-gd{background:var(--hd)}
+
+/* ---------- Dialogs ---------- */
+dialog{border:1px solid var(--bd)}
+dialog::backdrop{background:rgba(15,23,42,.55)}
+dialog input,dialog select{border:1.5px solid var(--bd);border-radius:8px}
+dialog input:focus,dialog select:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 22%,transparent);outline:none}
+.ft{border-top:1px solid var(--bd);padding-top:12px}
+
+/* ---------- Scrollbar ---------- */
+.wrap,#wrap,.sb{scrollbar-width:thin}
