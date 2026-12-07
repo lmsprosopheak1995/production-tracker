@@ -18,19 +18,37 @@ function xFilters(){
  E.innerHTML=`<div class="x-row">${ch("","ទាំងអស់",a.length)}${ch("late","⚠ យឺត",late,"bad")}${ch("soon","⏰ ជិតដល់",soon,"wn")}${ch("new","✨ ថ្មី/ប្តូរ",nw)}${ch("tag","● មានពណ៌",tg)}${act?`<button type="button" class="x-chip" onclick="clearF()">✕ លុបការច្រោះ</button>`:""}</div><div class="x-row">${Object.keys(ln).map(Number).sort((x,y)=>x-y).map(l=>`<button type="button" class="x-chip sm${String(l)===String(cur)?" on":""}" onclick="setLn(${l})">L${l} <b>${ln[l]}</b></button>`).join("")}</div>`;
  $("cvt").textContent=cardV?"☰ តារាង":"▦ កាត";
 }
+/* រចនាបថ «ព័ត៌មានក្នុងកាត» — ដាក់ក្នុង JS ដើម្បីដំណើរការដោយមិនពឹងលើ cache របស់ CSS */
+(function(){
+ if(document.getElementById("xiStyle"))return;
+ const s=document.createElement("style");s.id="xiStyle";
+ s.textContent=".xi{margin:8px 0 2px;display:grid;gap:7px}"
+ +".xi-k{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}"
+ +".xi-k>div{background:color-mix(in srgb,var(--tx) 5%,transparent);border-radius:8px;padding:5px 4px;min-width:0;text-align:center}"
+ +".xi-k span{display:block;font-size:.66rem;color:var(--mut);line-height:1.25}"
+ +".xi-k b{display:block;font-size:.88rem;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}"
+ +".xi-k small{display:block;font-size:.68rem;font-weight:600;line-height:1.2}"
+ +".xi-k small.neg{color:var(--bad)}.xi-k small.ok{color:var(--ok)}"
+ +".xi-g{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;font-size:.74rem}"
+ +".xi-g div{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}"
+ +".xi-g span{color:var(--mut);white-space:nowrap}.xi-g b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}"
+ +".xi-r{font-size:.72rem;line-height:1.45;color:var(--mut);background:color-mix(in srgb,var(--tx) 5%,transparent);border-radius:8px;padding:5px 8px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}"
+ +".xi-r.open{display:block}";
+ document.head.appendChild(s);
+})();
 function xInfo(r,k){
- const has=v=>v!==""&&v!=null,it=(t,v,c)=>`<div class="x-ii${c?" "+c:""}"><span>${t}</span><b>${v}</b></div>`,
-  dd=(v,c)=>v==null?"":` <small class="${c}">(${df(v)})</small>`;
- return `<div class="x-i">`
-  +it("Date",fd(r.date)||"–")
-  +it("Order Plan",cw(r,"plan",N(r.plan).toLocaleString()))
-  +it("Cuttable",(has(r.cut)?N(r.cut).toLocaleString():"–")+dd(k.dc,dcl(k.dc)))
-  +it("Sewing",(has(r.sew)?N(r.sew).toLocaleString():"–")+dd(k.ds,dcl(k.ds)))
-  +it("Daily Output",cw(r,"daily",N(r.daily).toLocaleString()))
-  +it("Prod. days",cw(r,"days",k.days||"–"))
-  +it("OnLine",cw(r,"on",fd(r.on)||"–"))
-  +it("Finish",cw(r,"fin",fd(k.fin)||"–"))
-  +(r.rem?`<div class="x-ir"><span>Remark</span>${cw(r,"rem",esc(r.rem))}</div>`:"")
+ const has=v=>v!==""&&v!=null,
+  tile=(t,v,d)=>`<div><span>${t}</span><b>${v}</b>${d==null?"":`<small class="${dcl(d)}">${df(d)}</small>`}</div>`,
+  kv=(t,v)=>`<div><span>${t}</span><b>${v}</b></div>`;
+ return `<div class="xi"><div class="xi-k">`
+  +tile("Order Plan",N(r.plan).toLocaleString())
+  +tile("Cuttable",has(r.cut)?N(r.cut).toLocaleString():"–",k.dc)
+  +tile("Sewing",has(r.sew)?N(r.sew).toLocaleString():"–",k.ds)
+  +`</div><div class="xi-g">`
+  +kv("Date",fd(r.date)||"–")+kv("OnLine",fd(r.on)||"–")
+  +kv("Daily Output",N(r.daily).toLocaleString())+kv("Prod. days",k.days||"–")
+  +`</div>`
+  +(r.rem?`<div class="xi-r" title="ចុចដើម្បីបង្ហាញទាំងអស់" onclick="this.classList.toggle('open')">${esc(r.rem)}</div>`:"")
   +`</div>`;
 }
 function xCard(i,r,k,lv,st){
