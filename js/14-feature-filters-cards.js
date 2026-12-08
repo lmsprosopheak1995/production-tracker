@@ -66,13 +66,18 @@ function rptMap(){
   if(!rp||!rp.proc)return;
   const tcp=sm(rp,"tcp"),sew=sm(rp,"sew"),plan=(rp.col||[]).reduce((q,x)=>q+N(x.planT),0),cs=[...new Set([...(rp.col||[]).map(x=>x.color),...(rp.proc.tcp||[]).map(e=>e.c),...(rp.proc.sew||[]).map(e=>e.c)])];
   const o={has:!!(rp.proc.tcp&&rp.proc.tcp.length),tcp,sew,plan,pc:plan?tcp/plan*100:null,cols:cs.map(c=>({c,t:sm(rp,"tcp",c),s:sm(rp,"sew",c)})).filter(x=>x.t||x.s).sort((x,y)=>y.t-x.t||y.s-x.s)};
-  m.set(nz(rp.contract)+"|"+nz(rp.style),o);
-  const k=nz(rp.contract);(by.get(k)||by.set(k,[]).get(k)).push(o);
+  const k=nz(rp.contract);(by.get(k)||by.set(k,[]).get(k)).push({sty:nz(rp.style),o});
  });
- by.forEach((v,k)=>{if(v.length===1)m.set(k,v[0])});
- rptC=m;rptT=Date.now();return m;
+ rptC=by;rptT=Date.now();return by;
 }
-function rptOf(r){const m=rptMap(),nz=v=>String(v||"").trim().toLowerCase(),o=m.get(nz(r.ut)+"|"+nz(r.style))||m.get(nz(r.ut));return o&&o.has?o:null}
+/* ផ្គូផ្គង Contract + Style · បើ Style ខុសបន្តិច (ឧ. C8589 ↔ SW8589) ប្រើលេខស្នូលក្នុង Style (≥3 ខ្ទង់) · បើ Contract មានរបាយការណ៍តែមួយ ប្រើវា */
+function rptOf(r){
+ const by=rptMap(),nz=v=>String(v||"").trim().toLowerCase(),arr=by.get(nz(r.ut))||[],s=nz(r.style),core=v=>(String(v).match(/\d{3,}/)||[""])[0];
+ let x=arr.find(a=>a.sty===s);
+ if(!x&&core(s)){const c=arr.filter(a=>core(a.sty)===core(s));if(c.length>=1)x=c[0]}
+ if(!x&&arr.length===1)x=arr[0];
+ return x&&x.o.has?x.o:null;
+}
 function rptCols(o){
  if(!o||!o.sew)return"";
  const L=o.cols,f=v=>N(v).toLocaleString();
