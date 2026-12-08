@@ -12,6 +12,7 @@ function sbItems(cn){
   {i:"📈",t:"តាមដាន Line",tab:"mon",n:cn.mon,warn:1},
   {i:"📋",t:"កត់ត្រាប្រចាំថ្ងៃ",tab:"day"},
   {i:"🚚",t:"Shipment តាម PO",a:"openShip()"},
+  {i:"🏭",t:"MES លំហូរផលិតកម្ម",a:"openMes()"},
   {h:"ទិន្នន័យ"},
   {i:"⬆",t:"Upload Template",a:"$('fi').click()",pr:1},
   {i:"📥",t:"Upload Daily Report",a:"openRpt()"},
