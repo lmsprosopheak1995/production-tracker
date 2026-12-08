@@ -4,6 +4,7 @@
    - បន្ថែម: គោលដៅ Sewing ប្រចាំថ្ងៃតាម Line · កំណត់ត្រាម៉ាស៊ីន/Line ឈប់ (Downtime) · ប៉ាន់ស្មានថ្ងៃបញ្ចប់ (ETA) · Export Excel
    - បន្ថែមទី២: ភ្ជាប់ Shipment តាម PO (អានតែប៉ុណ្ណោះពី Supabase table mes_shipments) · ក្រាហ្វ Downtime · គោលដៅ Sewing/ថ្ងៃ តាម Contract
    - បន្ថែមទី៣: ផ្ទាំងព្រមាន (រួម) · ផ្ទាំង Reject + ក្រាហ្វ · ក្រាហ្វ Sewing vs គោលដៅ · ចម្លងសង្ខេប MES (សម្រាប់ផ្ញើក្រុម)
+   - បន្ថែមទី៤: ផ្ទាំង «ក្រុម · ពណ៌» — ជ្រើស ក្រុមកាត់ / ក្រុមដេរ / ទាំងពីរ · បង្ហាញចំនួន (បើកក្រណាត់ / ដេរ) និងពណ៌នីមួយៗ (ថ្ងៃដែលបានជ្រើស ឬសរុបទាំងអស់)
    - ទិន្នន័យគោលដៅ/Downtime រក្សាក្នុង localStorage key `prod_mes` (រួមជាមួយ Cloud sync ដូចទិន្នន័យ prod ផ្សេង)
    - បើកពីម៉ឺនុយចំហៀង «MES» (openMes()) */
 (function () {
@@ -43,7 +44,7 @@
     document.head.appendChild(s);
   }
 
-  let note = '', noteT = null, alN = 0, M = { tg: {}, ct: {}, dt: [] }, ships = [], shipSt = '', pk = {};
+  let gs = 'cut', per = 'day', note = '', noteT = null, alN = 0, M = { tg: {}, ct: {}, dt: [] }, ships = [], shipSt = '', pk = {};
   function loadM() { try { const o = JSON.parse(localStorage.getItem('prod_mes') || 'null'); if (o && typeof o === 'object') M = { tg: o.tg && typeof o.tg === 'object' ? o.tg : {}, ct: o.ct && typeof o.ct === 'object' ? o.ct : {}, dt: Array.isArray(o.dt) ? o.dt : [] }; } catch (e) { M = { tg: {}, ct: {}, dt: [] }; } }
   function saveM() { try { localStorage.setItem('prod_mes', JSON.stringify(M)); return true; } catch (e) { alert('រក្សាទុកមិនបាន (browser ពេញ)'); return false; } }
   /* ---------- Shipment (អានតែប៉ុណ្ណោះ) ---------- */
@@ -127,6 +128,7 @@
       '<button type="button" data-a="today">ថ្ងៃនេះ</button>' +
       '<button type="button" data-a="v" data-v="flow" class="ms-tab' + (view === 'flow' ? ' on' : '') + '">លំហូរ / WIP</button>' +
       '<button type="button" data-a="v" data-v="line" class="ms-tab' + (view === 'line' ? ' on' : '') + '">តាម Line</button>' +
+      '<button type="button" data-a="v" data-v="gc" class="ms-tab' + (view === 'gc' ? ' on' : '') + '">ក្រុម · ពណ៌</button>' +
       '<button type="button" data-a="v" data-v="al" class="ms-tab' + (view === 'al' ? ' on' : '') + '">⚠ ព្រមាន' + (alN ? ' (' + alN + ')' : '') + '</button>' +
       '<button type="button" data-a="v" data-v="rj" class="ms-tab' + (view === 'rj' ? ' on' : '') + '">Reject</button>' +
       '<button type="button" data-a="v" data-v="dt" class="ms-tab' + (view === 'dt' ? ' on' : '') + '">Downtime</button>' +
@@ -223,6 +225,51 @@
       '<h4>Sewing ១៤ ថ្ងៃ ធៀបគោលដៅសរុបតាម Line</h4><div style="overflow-x:auto">' + (() => { const ds = days14(); return barSvg(ds, ds.map(d => list.reduce((a, rp) => a + sum(rp, 'sew', e => e.d === d), 0)), 'var(--ac,#2563eb)', 'pcs', tT); })() + '</div>';
   }
 
+  /* ក្រុមកាត់ / ក្រុមដេរ / ទាំងពីរ × ពណ៌ : Cutting (បើកក្រណាត់) · TCP · Sewing (ដេរ) */
+  const GL = { cut: 'Cutting (បើកក្រណាត់)', tcp: 'TCP', sew: 'Sewing (ដេរ)' };
+  const gStages = () => (gs === 'both' ? ['cut', 'tcp', 'sew'] : [gs]);
+  const gName = () => (gs === 'cut' ? 'ក្រុមកាត់' : gs === 'sew' ? 'ក្រុមដេរ' : 'ក្រុម / Line');
+  function colAgg(S) {
+    const m = new Map(), ok = e => per === 'all' || e.d === day;
+    S.forEach(x => gStages().forEach(p => (x.rp.proc[p] || []).forEach(e => {
+      if (!ok(e)) return;
+      const l = String(e.l || '–'), k = l + '|' + x.rp.id + '|' + e.c;
+      if (!m.has(k)) m.set(k, { l, rp: x.rp, c: e.c || '–', cut: 0, tcp: 0, sew: 0 });
+      m.get(k)[p] += n(e.t);
+    })));
+    return [...m.values()].sort((a, b) => String(a.l).localeCompare(String(b.l), undefined, { numeric: true }) || String(a.rp.contract).localeCompare(String(b.rp.contract)) || String(a.c).localeCompare(String(b.c)));
+  }
+  function vGroup(S) {
+    const G = colAgg(S), st = gStages(), one = st.length === 1, p1 = st[0];
+    const btn = (a, v, cur, t) => '<button type="button" data-a="' + a + '" data-v="' + v + '" class="ms-tab' + (cur === v ? ' on' : '') + '">' + t + '</button>';
+    const tb = '<div class="ms-bar">' + btn('gs', 'cut', gs, 'ក្រុមកាត់ (បើកក្រណាត់)') + btn('gs', 'sew', gs, 'ក្រុមដេរ') + btn('gs', 'both', gs, 'ទាំងពីរ') +
+      '<span style="width:14px"></span>' + btn('per', 'day', per, 'ថ្ងៃ ' + fdt(day)) + btn('per', 'all', per, 'សរុបទាំងអស់') + '</div>';
+    if (!G.length) return tb + '<div class="em">គ្មានទិន្នន័យ' + (per === 'day' ? 'សម្រាប់ថ្ងៃ ' + fdt(day) : '') + '</div>';
+    const by = new Map(); G.forEach(o => { if (!by.has(o.l)) by.set(o.l, []); by.get(o.l).push(o); });
+    const T = f => G.reduce((a, o) => a + o[f], 0), cols = new Set(G.map(o => o.c)).size;
+    const cd = (v, l) => '<div><b>' + v + '</b><span>' + l + '</span></div>';
+    const planC = o => { const c = (o.rp.col || []).find(x => x.color === o.c); return c ? n(c.planT) : 0; };
+    const doneC = o => sum(o.rp, p1, e => e.c === o.c);
+    const nc = one ? 5 : 6;
+    let body = '';
+    by.forEach((arr, l) => {
+      const s = f => arr.reduce((a, o) => a + o[f], 0), cn = new Set(arr.map(o => o.c)).size;
+      body += '<tr style="background:rgba(37,99,235,.10)"><td class="l" colspan="2"><b>' + gName() + ' ' + E(l) + '</b> · ' + cn + ' ពណ៌</td>' +
+        (one ? '<td><b>' + F(s(p1)) + '</b></td><td></td><td></td>' : '<td><b>' + F(s('cut')) + '</b></td><td><b>' + F(s('tcp')) + '</b></td><td><b>' + F(s('sew')) + '</b></td><td><b>' + pcs(pc(s('sew'), s('cut'))) + '</b></td>') + '</tr>';
+      arr.forEach(o => {
+        body += '<tr><td class="l">' + E(o.rp.contract) + (o.rp.style ? ' · ' + E(o.rp.style) : '') + '</td><td class="l">' + E(o.c) + '</td>' +
+          (one ? '<td>' + F(o[p1]) + '</td><td>' + F(planC(o)) + '</td><td title="សរុបគ្រប់ក្រុម ' + F(doneC(o)) + ' / Plan ' + F(planC(o)) + '">' + pcs(pc(doneC(o), planC(o))) + '</td>'
+            : '<td>' + F(o.cut) + '</td><td>' + F(o.tcp) + '</td><td>' + F(o.sew) + '</td><td>' + pcs(pc(o.sew, o.cut)) + '</td>') + '</tr>';
+      });
+    });
+    const head = one ? '<th>' + GL[p1] + '</th><th>Plan ពណ៌</th><th>% សរុប/Plan</th>' : '<th>' + GL.cut + '</th><th>TCP</th><th>' + GL.sew + '</th><th>% ដេរ/កាត់</th>';
+    const foot = one ? '<td><b>' + F(T(p1)) + '</b></td><td></td><td></td>' : '<td><b>' + F(T('cut')) + '</b></td><td><b>' + F(T('tcp')) + '</b></td><td><b>' + F(T('sew')) + '</b></td><td><b>' + pcs(pc(T('sew'), T('cut'))) + '</b></td>';
+    return tb + '<div class="sum">' + cd(by.size, gName()) + cd(cols, 'ពណ៌') + (one ? cd(F(T(p1)), GL[p1] + ' សរុប') : cd(F(T('cut')), GL.cut) + cd(F(T('sew')), GL.sew)) + '</div>' +
+      (one ? '<div style="font-size:.78rem;color:var(--mut);margin-bottom:6px">«% សរុប/Plan» រាប់ពីគ្រប់ក្រុម និងគ្រប់ថ្ងៃ សម្រាប់ពណ៌នោះក្នុង Contract នោះ</div>' : '') +
+      '<div class="wrap"><table style="min-width:720px"><thead><tr><th class="l">Contract / Style</th><th class="l">ពណ៌</th>' + head + '</tr></thead><tbody>' + body +
+      '</tbody><tfoot><tr><td class="l" colspan="2"><b>សរុប</b></td>' + foot + '</tr></tfoot></table></div>';
+  }
+
   function days14() { const ds = []; for (let j = 13; j >= 0; j--) { const d = new Date((day || tod()) + 'T00:00:00'); d.setDate(d.getDate() - j); ds.push(ymd(d)); } return ds; }
   function barSvg(ds, vs, color, unit, tgt) {
     const mx = Math.max(1, tgt || 0, ...vs), H = 130, bw = 24, W = ds.length * 44 + 20, ty = tgt ? H - tgt / mx * H + 14 : 0;
@@ -307,6 +354,8 @@
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(A), 'MES');
     const dt = [['ថ្ងៃ', 'Line', 'នាទី', 'មូលហេតុ'], ...M.dt.slice().sort((a, b) => a.d.localeCompare(b.d)).map(x => [x.d, x.l, n(x.m), x.r])];
     if (dt.length > 1) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dt), 'Downtime');
+    const G = colAgg(S), gst = gStages();
+    if (G.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[gName(), 'Contract', 'Style', 'ពណ៌', ...gst.map(p => GL[p]), per === 'day' ? 'ថ្ងៃ ' + day : 'សរុបទាំងអស់'], ...G.map(o => [o.l, o.rp.contract, o.rp.style, o.c, ...gst.map(p => o[p]), ''])]), gs === 'cut' ? 'ក្រុមកាត់-ពណ៌' : gs === 'sew' ? 'ក្រុមដេរ-ពណ៌' : 'ក្រុម-ពណ៌');
     XLSX.writeFile(wb, 'MES_' + day + '.xlsx');
   }
 
@@ -317,7 +366,7 @@
     const S = list.map(stat).filter(x => !ql || (x.rp.contract + ' ' + x.rp.style + ' ' + x.rp.po).toLowerCase().includes(ql))
       .sort((a, b) => (b.al.length - a.al.length) || (b.wipT - a.wipT));
     alN = S.filter(x => x.al.length).length;
-    b.innerHTML = head() + cards(S) + '<div style="height:10px"></div>' + (view === 'line' ? vLine(S) : view === 'dt' ? vDown() : view === 'al' ? vAlert(S) : view === 'rj' ? vRej(S) : vFlow(S));
+    b.innerHTML = head() + cards(S) + '<div style="height:10px"></div>' + (view === 'line' ? vLine(S) : view === 'dt' ? vDown() : view === 'gc' ? vGroup(S) : view === 'al' ? vAlert(S) : view === 'rj' ? vRej(S) : vFlow(S));
     curS = S;
     b.scrollTop = keep;
     if (fq) { const i = b.querySelector('[data-f=q]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
@@ -338,6 +387,8 @@
       else if (a === 'v') { view = t.dataset.v; draw(); }
       else if (a === 'xl') exportXl(curS);
       else if (a === 'cp') copySum(curS);
+      else if (a === 'gs') { gs = t.dataset.v; draw(); }
+      else if (a === 'per') { per = t.dataset.v; draw(); }
       else if (a === 'goflow') { view = 'flow'; sel = t.dataset.id; draw(); }
       else if (a === 'adddt') {
         const g = f => dlg.querySelector('[data-f=' + f + ']'), l = g('dl').value.trim(), m = n(g('dm').value), r = g('dr').value.trim();
