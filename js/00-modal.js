@@ -16,6 +16,13 @@
       'dialog.ui-md .ft{margin:0;padding:12px 20px 16px;border-top:0}' +
       'dialog.ui-md button{min-height:38px;min-width:92px;border-radius:9px}' +
       'dialog.ui-md button.ui-danger{background:var(--bad,#c62828);border-color:var(--bad,#c62828);color:#fff}' +
+      'dialog.ui-md.wide{max-width:680px}' +
+      'dialog.ui-md .ui-d{margin:8px 20px 0;max-height:46vh;overflow:auto;border:1px solid var(--bd,#d9dde3);border-radius:10px;padding:8px 10px;font-size:.84rem;line-height:1.5}' +
+      'dialog.ui-md .ui-d table{width:100%;border-collapse:collapse;margin-bottom:6px}' +
+      'dialog.ui-md .ui-d th,dialog.ui-md .ui-d td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--bd,#d9dde3);vertical-align:top}' +
+      'dialog.ui-md .ui-d th:first-child,dialog.ui-md .ui-d td:first-child{text-align:left}' +
+      'dialog.ui-md .ui-d thead th{position:sticky;top:-8px;background:var(--card,#fff);font-size:.78rem;color:var(--mut,#6b7280)}' +
+      'dialog.ui-md .ui-d h5{margin:12px 0 4px;font-size:.82rem}' +
       'dialog.ui-md button:focus-visible{outline:2px solid var(--ac,#1d6fd8);outline-offset:2px}';
     document.head.appendChild(s);
   }
@@ -29,13 +36,14 @@
     const title = o.title || (withCancel ? (danger ? 'បញ្ជាក់ការលុប / ផ្លាស់ប្តូរ' : 'សូមបញ្ជាក់') : 'សេចក្តីជូនដំណឹង');
     const icon = withCancel ? (danger ? '🗑' : '❓') : (/^\s*⚠/.test(text) ? '⚠' : 'ℹ');
     const dlg = document.createElement('dialog');
-    dlg.className = 'ui-md' + (danger ? ' danger' : '');
+    dlg.className = 'ui-md' + (danger ? ' danger' : '') + (o.html ? ' wide' : '');
     dlg.setAttribute('role', withCancel ? 'alertdialog' : 'dialog');
     dlg.setAttribute('aria-labelledby', id + 't');
     dlg.setAttribute('aria-describedby', id + 'b');
     const bx = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
     dlg.innerHTML = '<div class="ui-h"><span class="ui-i" aria-hidden="true">' + icon + '</span><span id="' + id + 't">' + bx(title) + '</span></div>' +
       '<div class="ui-b" id="' + id + 'b">' + bx(text.replace(/^\s*⚠\s*/, (m) => (icon === '⚠' ? '' : m))) + '</div>' +
+      (o.html ? '<div class="ui-d" tabindex="0">' + o.html + '</div>' : '') +
       '<div class="ft">' + (withCancel ? '<button type="button" data-r="0">' + bx(o.cancel || 'បោះបង់') + '</button>' : '') +
       '<button type="button" data-r="1" class="p' + (danger ? ' ui-danger' : '') + '">' + bx(o.ok || (withCancel ? 'យល់ព្រម' : 'យល់ហើយ')) + '</button></div>';
     document.body.appendChild(dlg);

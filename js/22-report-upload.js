@@ -141,12 +141,42 @@
   const sumE = (rp, d, c) => (rp.emb[d] || []).reduce((s, e) => s + (!c || e.c === c ? e.t : 0), 0);
   const planT = (rp, c) => rp.col.reduce((s, x) => s + (!c || x.color === c ? x.planT : 0), 0);
 
+  /* ---------- សង្ខេបអ្វីដែលប្តូរ ពេលជំនួសរបាយការណ៍ចាស់ (បង្ហាញក្នុង modal បញ្ជាក់) ---------- */
+  function diffHtml(o, nw) {
+    const ST = ['cut', 'tcp', 'sew', 'iron', 'pack', 'rej'];
+    const sg = v => '<b style="color:var(' + (v > 0 ? '--ok,#2e7d32' : '--bad,#c62828') + ')">' + (v > 0 ? '+' : '−') + F(Math.abs(v)) + '</b>';
+    const tot = (rp, k) => sumP(rp, k), has = (rp, k) => !!(rp.proc && rp.proc[k]);
+    const pO = planT(o), pN = planT(nw);
+    let h = '<div style="margin-bottom:6px;color:var(--mut)">Update (Excel)៖ <b>' + E(o.upd ? fd(o.upd) : '–') + '</b> → <b>' + E(nw.upd ? fd(nw.upd) : '–') + '</b></div>';
+    const rows = [];
+    if (pO !== pN) rows.push(['Order Plan', pO, pN]);
+    PR.forEach(([k, nm]) => { if (!has(o, k) && !has(nw, k)) return; const a = tot(o, k), b = tot(nw, k); rows.push([nm, a, b]); });
+    h += '<table><thead><tr><th>សរុប</th><th>ចាស់</th><th>ថ្មី</th><th>ប្តូរ</th></tr></thead><tbody>' +
+      rows.map(r => '<tr><td>' + E(r[0]) + '</td><td>' + F(r[1]) + '</td><td>' + F(r[2]) + '</td><td>' + (r[2] === r[1] ? '<span style="color:var(--mut)">–</span>' : sg(r[2] - r[1])) + '</td></tr>').join('') + '</tbody></table>';
+    /* តាមថ្ងៃ */
+    const dm = new Map();
+    ST.forEach(k => {
+      (nw.proc[k] || []).forEach(e => { const x = dm.get(e.d) || {}; x[k] = (x[k] || 0) + N(e.t); dm.set(e.d, x); });
+      (o.proc[k] || []).forEach(e => { const x = dm.get(e.d) || {}; x[k] = (x[k] || 0) - N(e.t); dm.set(e.d, x); });
+    });
+    const dd = [...dm.entries()].map(([d, x]) => [d, ST.filter(k => x[k]).map(k => [k, x[k]])]).filter(a => a[1].length).sort((a, b) => b[0].localeCompare(a[0]));
+    if (dd.length) h += '<h5>ថ្ងៃដែលមានការប្តូរ / ថ្មី (' + dd.length + ' ថ្ងៃ · ថ្មីបំផុតនៅលើ)</h5><table><thead><tr><th>ថ្ងៃ</th><th style="text-align:left">ការប្តូរ</th></tr></thead><tbody>' +
+      dd.map(([d, a]) => '<tr><td>' + E(fd(d)) + '</td><td style="text-align:left">' + a.map(([k, v]) => E(PN[k].split(' ')[0]) + ' ' + sg(v)).join(' · ') + '</td></tr>').join('') + '</tbody></table>';
+    /* តាមពណ៌ */
+    const cs = [...new Set([...(o.col || []).map(x => x.color), ...(nw.col || []).map(x => x.color), ...ST.flatMap(k => [...(o.proc[k] || []), ...(nw.proc[k] || [])].map(e => e.c))])];
+    const cr = cs.map(c => [c, ST.map(k => [k, sumP(nw, k, c) - sumP(o, k, c)]).filter(a => a[1])]).filter(a => a[1].length);
+    if (cr.length) h += '<h5>តាមពណ៌ (' + cr.length + ')</h5><table><thead><tr><th>ពណ៌</th><th style="text-align:left">ការប្តូរ</th></tr></thead><tbody>' +
+      cr.map(([c, a]) => '<tr><td title="' + E(c) + '">' + E(short(c)) + '</td><td style="text-align:left">' + a.map(([k, v]) => E(PN[k].split(' ')[0]) + ' ' + sg(v)).join(' · ') + '</td></tr>').join('') + '</tbody></table>';
+    if (!rows.some(r => r[1] !== r[2]) && !dd.length && !cr.length) h += '<div style="color:var(--mut);margin-top:6px">គ្មានការប្តូរលេខ (ទិន្នន័យដូចគ្នា)</div>';
+    return h;
+  }
+
   /* ---------- រក្សាទុក ---------- */
   function load() { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); list = Array.isArray(a) ? a : []; } catch (e) { list = []; } }
   async function save() {
     if (!cur) return;
     const i = list.findIndex(x => x.id === cur.id);
-    if (i >= 0 && !await uiConfirm('មានរបាយការណ៍ ' + cur.contract + ' / ' + cur.style + ' ក្នុងប្រព័ន្ធរួចហើយ។ ជំនួសដោយថ្មី?')) return;
+    if (i >= 0 && !await uiConfirm('មានរបាយការណ៍ ' + cur.contract + ' / ' + cur.style + ' ក្នុងប្រព័ន្ធរួចហើយ។ ជំនួសដោយថ្មី?\nអ្វីដែលនឹងប្តូរ (ស្រូលមើលបាន)៖', { html: diffHtml(list[i], cur), title: 'ជំនួសរបាយការណ៍ចាស់?', ok: 'ជំនួស', danger: false })) return;
     const nl = list.slice(); if (i >= 0) nl[i] = cur; else nl.push(cur);
     try { localStorage.setItem(KEY, JSON.stringify(nl)); } catch (e) { say('រក្សាទុកមិនបាន (browser ពេញ) — សូមលុបរបាយការណ៍ចាស់ៗ', 1); return; }
     list = nl; saved = true; draw(); say('រក្សាទុករួច · ' + cur.contract + ' / ' + cur.style);
