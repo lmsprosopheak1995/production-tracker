@@ -1,6 +1,8 @@
 /* 🏭 MES — ផ្ទាំងត្រួតពិនិត្យលំហូរផលិតកម្មតាមដំណាក់កាល (Manufacturing Execution)
    - មុខងារដាច់ដោយឡែក: អានតែទិន្នន័យពី key `prod_rpt` (Upload Daily Report) · មិនកែ rows / daily / Archive
    - បង្ហាញ: Plan → Cutting → TCP → Sewing → Ironing → Packing · WIP រវាងដំណាក់កាល · ចំណុចរាំងស្ទះ · Reject · ផលិតកម្មតាម Line
+   - បន្ថែម: គោលដៅ Sewing ប្រចាំថ្ងៃតាម Line · កំណត់ត្រាម៉ាស៊ីន/Line ឈប់ (Downtime) · ប៉ាន់ស្មានថ្ងៃបញ្ចប់ (ETA) · Export Excel
+   - ទិន្នន័យគោលដៅ/Downtime រក្សាក្នុង localStorage key `prod_mes` (រួមជាមួយ Cloud sync ដូចទិន្នន័យ prod ផ្សេង)
    - បើកពីម៉ឺនុយចំហៀង «MES» (openMes()) */
 (function () {
   const KEY = 'prod_rpt';
@@ -8,7 +10,7 @@
   /* WIP = ដំណាក់កាលមុន − ដំណាក់កាលបន្ទាប់ */
   const WP = [['cut', 'tcp', 'Cut→TCP'], ['tcp', 'sew', 'TCP→Sew'], ['sew', 'iron', 'Sew→Iron'], ['iron', 'pack', 'Iron→Pack']];
   const RJ = 3; /* % Reject ដែលព្រមាន */
-  let dlg = null, list = [], day = '', view = 'flow', sel = '', q = '';
+  let curS = [], dlg = null, list = [], day = '', view = 'flow', sel = '', q = '';
 
   const n = v => +v || 0, F = v => n(v).toLocaleString();
   const E = s => esc(s);
@@ -39,6 +41,9 @@
     document.head.appendChild(s);
   }
 
+  let M = { tg: {}, dt: [] };
+  function loadM() { try { const o = JSON.parse(localStorage.getItem('prod_mes') || 'null'); if (o && typeof o === 'object') M = { tg: o.tg && typeof o.tg === 'object' ? o.tg : {}, dt: Array.isArray(o.dt) ? o.dt : [] }; } catch (e) { M = { tg: {}, dt: [] }; } }
+  function saveM() { try { localStorage.setItem('prod_mes', JSON.stringify(M)); return true; } catch (e) { alert('រក្សាទុកមិនបាន (browser ពេញ)'); return false; } }
   function load() { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); list = Array.isArray(a) ? a : []; } catch (e) { list = []; } }
 
   /* ---------- គណនា ---------- */
@@ -66,7 +71,11 @@
     if (plan && t.pack > plan) al.push('Packing លើស Order Plan (' + F(t.pack - plan) + ')');
     const rr = pc(t.rej, t.sew);
     if (rr != null && rr > RJ) al.push('Reject ' + rr + '% (> ' + RJ + '%)');
-    return { rp, t, d, plan, wip, bn, al, rr, has, wipT: wip.reduce((s, w) => s + w.v, 0) };
+    /* ETA: ចំនួន Sewing ដែលនៅសល់ ÷ មធ្យម Sewing ក្នុង ៣ ថ្ងៃចុងក្រោយដែលមានទិន្នន័យ */
+    const sd = {}; (rp.proc.sew || []).forEach(e => { if (e.d <= day) sd[e.d] = (sd[e.d] || 0) + n(e.t); });
+    const l3 = Object.keys(sd).sort().slice(-3), avg = l3.length ? l3.reduce((a, k) => a + sd[k], 0) / l3.length : 0;
+    const left = Math.max(0, plan - t.sew), eta = !plan ? null : !left ? 0 : avg ? Math.ceil(left / avg) : null;
+    return { eta, avg, left, rp, t, d, plan, wip, bn, al, rr, has, wipT: wip.reduce((s, w) => s + w.v, 0) };
   }
 
   function lines(rp) {
@@ -89,6 +98,8 @@
       '<button type="button" data-a="today">ថ្ងៃនេះ</button>' +
       '<button type="button" data-a="v" data-v="flow" class="ms-tab' + (view === 'flow' ? ' on' : '') + '">លំហូរ / WIP</button>' +
       '<button type="button" data-a="v" data-v="line" class="ms-tab' + (view === 'line' ? ' on' : '') + '">តាម Line</button>' +
+      '<button type="button" data-a="v" data-v="dt" class="ms-tab' + (view === 'dt' ? ' on' : '') + '">Downtime</button>' +
+      '<button type="button" data-a="xl">⬇ Excel</button>' +
       '<input type="search" data-f="q" placeholder="ស្វែងរក Contract / Style / PO" value="' + E(q) + '">' +
       '</div>';
   }
@@ -107,7 +118,7 @@
   function vFlow(S) {
     if (!S.length) return '<div class="em">គ្មានទិន្នន័យ · សូម Upload Daily Report ក្នុងម៉ឺនុយ «Upload Daily Report» ជាមុន</div>';
     const th = '<th class="l">Contract</th><th class="l">Style</th><th class="l">PO</th><th>Plan</th>' +
-      ST.map(x => '<th>' + x[1] + '</th>').join('') + '<th>Reject</th><th>WIP</th><th>រាំងស្ទះ</th><th>ថ្ងៃនេះ Sew</th><th>ពិនិត្យ</th>';
+      ST.map(x => '<th>' + x[1] + '</th>').join('') + '<th>Reject</th><th>WIP</th><th>រាំងស្ទះ</th><th>ថ្ងៃនេះ Sew</th><th>ETA Sew</th><th>ពិនិត្យ</th>';
     const body = S.map(x => {
       const r = x.rp, on = sel === r.id;
       return '<tr class="mr' + (on ? ' on' : '') + '" data-a="sel" data-id="' + E(r.id) + '">' +
@@ -117,10 +128,11 @@
         '<td class="wp">' + F(x.wipT) + '</td>' +
         '<td' + (x.bn ? ' class="bn"' : '') + '>' + (x.bn ? E(x.bn.lb) + ' · ' + F(x.bn.v) : '–') + '</td>' +
         '<td>' + F(x.d.sew) + '</td>' +
+        '<td title="នៅសល់ ' + F(x.left) + ' · មធ្យម ' + F(Math.round(x.avg)) + '/ថ្ងៃ">' + (x.eta == null ? '–' : x.eta === 0 ? '✔' : '~' + x.eta + ' ថ្ងៃ') + '</td>' +
         '<td>' + (x.al.length ? '⚠ ' + x.al.length : '<span style="color:var(--mut)">–</span>') + '</td></tr>';
     }).join('');
     const cur = S.find(x => x.rp.id === sel);
-    return '<div class="wrap"><table style="min-width:1100px"><thead><tr>' + th + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+    return '<div class="wrap"><table style="min-width:1200px"><thead><tr>' + th + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
       (cur ? detail(cur) : '<div style="color:var(--mut);font-size:.8rem;margin-top:8px">ចុចលើជួរ ដើម្បីមើលលម្អិត (Color · ៧ ថ្ងៃចុងក្រោយ · ការព្រមាន)</div>');
   }
 
@@ -141,6 +153,7 @@
   }
   const short = c => String(c || '').replace(/\s*[\u4e00-\u9fff]+\s*$/, '') || String(c || '');
 
+  const dtMin = l => M.dt.filter(x => x.d === day && String(x.l) === String(l)).reduce((a, x) => a + n(x.m), 0);
   function vLine(S) {
     const m = new Map();
     S.forEach(x => lines(x.rp).forEach((v, l) => {
@@ -148,12 +161,44 @@
       const o = m.get(l); ST.forEach(s => { o[s[0]] += v[s[0]]; });
       o.items.push(x.rp.contract + (x.rp.style ? ' / ' + x.rp.style : ''));
     }));
+    Object.keys(M.tg).forEach(l => { if (!m.has(l)) m.set(l, { l, cut: 0, tcp: 0, sew: 0, iron: 0, pack: 0, items: [] }); });
+    M.dt.filter(x => x.d === day).forEach(x => { const l = String(x.l); if (!m.has(l)) m.set(l, { l, cut: 0, tcp: 0, sew: 0, iron: 0, pack: 0, items: [] }); });
     const L = [...m.values()].sort((a, b) => String(a.l).localeCompare(String(b.l), undefined, { numeric: true }));
     if (!L.length) return '<div class="em">គ្មានទិន្នន័យសម្រាប់ថ្ងៃ ' + fdt(day) + '</div>';
-    const body = L.map(o => '<tr><td class="l"><b>' + E(o.l) + '</b></td>' + ST.map(s => '<td>' + F(o[s[0]]) + '</td>').join('') + '<td class="l" style="color:var(--mut);font-size:.8rem">' + E([...new Set(o.items)].join(', ')) + '</td></tr>').join('');
-    const tot = p => L.reduce((s, o) => s + o[p], 0);
-    return '<div class="wrap"><table style="min-width:640px"><thead><tr><th class="l">Line</th>' + ST.map(s => '<th>' + s[1] + '</th>').join('') + '<th class="l">Contract / Style</th></tr></thead><tbody>' + body +
-      '</tbody><tfoot><tr><td class="l"><b>សរុប</b></td>' + ST.map(s => '<td><b>' + F(tot(s[0])) + '</b></td>').join('') + '<td></td></tr></tfoot></table></div>';
+    const body = L.map(o => {
+      const tg = n(M.tg[o.l]), r = pc(o.sew, tg), dm = dtMin(o.l);
+      return '<tr><td class="l"><b>' + E(o.l) + '</b></td>' + ST.map(s => '<td>' + F(o[s[0]]) + '</td>').join('') +
+        '<td><input type="number" min="0" style="width:90px" data-f="tg" data-l="' + E(o.l) + '" value="' + (tg || '') + '" placeholder="គោលដៅ"></td>' +
+        '<td' + (tg && r < 100 ? ' class="wp"' : '') + '>' + (tg ? pcs(r) : '–') + '</td>' +
+        '<td' + (dm ? ' class="wp"' : '') + '>' + (dm ? F(dm) + ' នាទី' : '–') + '</td>' +
+        '<td class="l" style="color:var(--mut);font-size:.8rem">' + E([...new Set(o.items)].join(', ')) + '</td></tr>';
+    }).join('');
+    const tot = p => L.reduce((s, o) => s + o[p], 0), tT = L.reduce((s, o) => s + n(M.tg[o.l]), 0);
+    return '<div style="font-size:.8rem;color:var(--mut);margin-bottom:6px">វាយលេខគោលដៅ Sewing (ក្នុងមួយថ្ងៃ) ក្នុងប្រអប់ — រក្សាទុកដោយស្វ័យប្រវត្តិ ហើយប្រើសម្រាប់គ្រប់ថ្ងៃ</div>' +
+      '<div class="wrap"><table style="min-width:860px"><thead><tr><th class="l">Line</th>' + ST.map(s => '<th>' + s[1] + '</th>').join('') + '<th>គោលដៅ Sew</th><th>% គោលដៅ</th><th>Downtime</th><th class="l">Contract / Style</th></tr></thead><tbody>' + body +
+      '</tbody><tfoot><tr><td class="l"><b>សរុប</b></td>' + ST.map(s => '<td><b>' + F(tot(s[0])) + '</b></td>').join('') + '<td><b>' + F(tT) + '</b></td><td><b>' + (tT ? pcs(pc(tot('sew'), tT)) : '–') + '</b></td><td><b>' + F(L.reduce((a, o) => a + dtMin(o.l), 0)) + ' នាទី</b></td><td></td></tr></tfoot></table></div>';
+  }
+
+  function vDown() {
+    const all = M.dt.filter(x => x.d === day), tot = all.reduce((a, x) => a + n(x.m), 0);
+    const by = {}; all.forEach(x => { const k = x.r || '–'; by[k] = (by[k] || 0) + n(x.m); });
+    const rs = Object.keys(by).sort((a, b) => by[b] - by[a]);
+    const rows = all.map(x => '<tr><td class="l"><b>' + E(x.l) + '</b></td><td>' + F(x.m) + '</td><td class="l">' + E(x.r) + '</td><td><button type="button" data-a="deldt" data-id="' + E(x.id) + '">🗑</button></td></tr>').join('');
+    return '<h4 style="margin-top:0">កត់ត្រា Downtime · ' + fdt(day) + '</h4>' +
+      '<div class="ms-bar"><input type="text" data-f="dl" placeholder="Line" style="width:80px"><input type="number" min="1" data-f="dm" placeholder="នាទី" style="width:90px"><input type="text" data-f="dr" placeholder="មូលហេតុ (ឧ. ម៉ាស៊ីនខូច, ខ្វះក្រណាត់)" style="flex:1;min-width:200px"><button type="button" class="p" data-a="adddt">+ បន្ថែម</button></div>' +
+      '<div class="sum"><div><b>' + F(tot) + ' នាទី</b><span>សរុបថ្ងៃនេះ (' + (tot / 60).toFixed(1) + ' ម៉ោង)</span></div><div><b>' + all.length + '</b><span>ចំនួនករណី</span></div>' + (rs[0] ? '<div><b>' + E(rs[0]) + '</b><span>មូលហេតុធំជាងគេ · ' + F(by[rs[0]]) + ' នាទី</span></div>' : '') + '</div>' +
+      '<div class="wrap"><table style="min-width:420px"><thead><tr><th class="l">Line</th><th>នាទី</th><th class="l">មូលហេតុ</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" class="em">មិនទាន់មានកំណត់ត្រាសម្រាប់ថ្ងៃនេះ</td></tr>') + '</tbody></table></div>';
+  }
+
+  function exportXl(S) {
+    if (typeof XLSX === 'undefined') { alert('មិនអាចផ្ទុក Excel library (ត្រូវការអ៊ីនធឺណិត)'); return; }
+    if (!S.length) { alert('គ្មានទិន្នន័យ'); return; }
+    const H = ['Contract', 'Style', 'PO', 'Plan', ...ST.map(x => x[1]), 'Reject', 'Reject %', ...WP.map(w => 'WIP ' + w[2]), 'រាំងស្ទះ', 'Sew ថ្ងៃ ' + day, 'ETA Sew (ថ្ងៃ)'];
+    const A = [H, ...S.map(x => [x.rp.contract, x.rp.style, x.rp.po, x.plan, ...ST.map(s => x.t[s[0]]), x.t.rej, x.rr == null ? '' : x.rr, ...x.wip.map(w => w.v), x.bn ? x.bn.lb : '', x.d.sew, x.eta == null ? '' : x.eta])];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(A), 'MES');
+    const dt = [['ថ្ងៃ', 'Line', 'នាទី', 'មូលហេតុ'], ...M.dt.slice().sort((a, b) => a.d.localeCompare(b.d)).map(x => [x.d, x.l, n(x.m), x.r])];
+    if (dt.length > 1) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dt), 'Downtime');
+    XLSX.writeFile(wb, 'MES_' + day + '.xlsx');
   }
 
   function draw() {
@@ -161,7 +206,8 @@
     const ql = q.trim().toLowerCase();
     const S = list.map(stat).filter(x => !ql || (x.rp.contract + ' ' + x.rp.style + ' ' + x.rp.po).toLowerCase().includes(ql))
       .sort((a, b) => (b.al.length - a.al.length) || (b.wipT - a.wipT));
-    b.innerHTML = head() + cards(S) + '<div style="height:10px"></div>' + (view === 'line' ? vLine(S) : vFlow(S));
+    b.innerHTML = head() + cards(S) + '<div style="height:10px"></div>' + (view === 'line' ? vLine(S) : view === 'dt' ? vDown() : vFlow(S));
+    curS = S;
     b.scrollTop = keep;
     if (fq) { const i = b.querySelector('[data-f=q]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   }
@@ -178,14 +224,25 @@
       if (a === 'close') dlg.close();
       else if (a === 'today') { day = tod(); draw(); }
       else if (a === 'v') { view = t.dataset.v; draw(); }
+      else if (a === 'xl') exportXl(curS);
+      else if (a === 'adddt') {
+        const g = f => dlg.querySelector('[data-f=' + f + ']'), l = g('dl').value.trim(), m = n(g('dm').value), r = g('dr').value.trim();
+        if (!l || m <= 0) { alert('សូមបញ្ចូល Line និងចំនួននាទី'); return; }
+        M.dt.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d: day, l, m, r });
+        if (saveM()) draw(); else M.dt.pop();
+      }
+      else if (a === 'deldt') { if (!confirm('លុបកំណត់ត្រានេះ?')) return; M.dt = M.dt.filter(x => x.id !== t.dataset.id); saveM(); draw(); }
       else if (a === 'sel') { sel = sel === t.dataset.id ? '' : t.dataset.id; draw(); }
     });
     dlg.addEventListener('input', e => { if (e.target.dataset.f === 'q') { q = e.target.value; draw(); } });
-    dlg.addEventListener('change', e => { if (e.target.dataset.f === 'day' && DRE.test(e.target.value)) { day = e.target.value; draw(); } });
+    dlg.addEventListener('change', e => {
+      if (e.target.dataset.f === 'tg') { const v = n(e.target.value); if (v > 0) M.tg[e.target.dataset.l] = v; else delete M.tg[e.target.dataset.l]; saveM(); draw(); return; }
+      if (e.target.dataset.f === 'day' && DRE.test(e.target.value)) { day = e.target.value; draw(); }
+    });
   }
 
   window.openMes = function () {
-    mk(); load();
+    mk(); load(); loadM();
     if (!day) day = lastDate() || tod();
     if (sel && !list.some(r => r.id === sel)) sel = '';
     draw();
