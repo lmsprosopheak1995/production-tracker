@@ -32,9 +32,9 @@ function xFilters(){
  +".xi-g{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;font-size:.74rem}"
  +".xi-g div{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}"
  +".xi-g span{color:var(--mut);white-space:nowrap}.xi-g b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}"
- +".x-col{margin:6px 0 2px;font-size:.72rem;border:1px solid color-mix(in srgb,var(--bd) 80%,transparent);border-radius:8px;padding:4px 8px}"
+ +".x-col{margin:6px 0 2px;font-size:.72rem;border:1px solid color-mix(in srgb,var(--bd) 80%,transparent);border-radius:8px;overflow:hidden}.x-col .xcs{max-height:122px;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 4px;scrollbar-width:thin}"
  +".x-col .xc{display:grid;grid-template-columns:1fr 54px 54px;gap:6px;padding:2px 0;align-items:baseline}.x-col .xc span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
- +".x-col .xc b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.x-col .xh{color:var(--mut);font-size:.68rem}.x-col .xh b{font-weight:500}.x-col .xm{color:var(--mut);padding-top:2px}"
+ +".x-col .xc b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.x-col .xh{position:sticky;top:0;z-index:1;background:var(--card);padding-top:4px;color:var(--mut);font-size:.68rem}.x-col .xh b{font-weight:500}.x-col .xm{color:var(--mut);padding-top:2px}"
  +".xi-r{font-size:.72rem;line-height:1.45;color:var(--mut);background:color-mix(in srgb,var(--tx) 5%,transparent);border-radius:8px;padding:5px 8px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}"
  +".xi-r.open{display:block}";
  document.head.appendChild(s);
@@ -75,8 +75,8 @@ function rptMap(){
 function rptOf(r){const m=rptMap(),nz=v=>String(v||"").trim().toLowerCase(),o=m.get(nz(r.ut)+"|"+nz(r.style))||m.get(nz(r.ut));return o&&o.has?o:null}
 function rptCols(o){
  if(!o||!o.sew)return"";
- const sh=c=>String(c||"").replace(/\s*[\u4e00-\u9fff]+\s*$/,"")||String(c||""),L=o.cols.slice(0,6),more=o.cols.length-L.length,f=v=>N(v).toLocaleString();
- return`<div class="x-col"><div class="xc xh"><span>ពណ៌</span><b>TCP</b><b>Sew</b></div>`+L.map(x=>`<div class="xc"><span title="${esc(x.c)}">${esc(sh(x.c))}</span><b>${f(x.t)}</b><b>${f(x.s)}</b></div>`).join("")+(more>0?`<div class="xm">+${more} ពណ៌ទៀត</div>`:"")+`</div>`;
+ const sh=c=>String(c||"").replace(/\s*[\u4e00-\u9fff]+\s*$/,"")||String(c||""),L=o.cols,f=v=>N(v).toLocaleString();
+ return`<div class="x-col"><div class="xcs" tabindex="0" title="ស្រូលមើលពណ៌ទាំងអស់"><div class="xc xh"><span>ពណ៌ (${L.length})</span><b>TCP</b><b>Sew</b></div>`+L.map(x=>`<div class="xc"><span title="${esc(x.c)}">${esc(sh(x.c))}</span><b>${f(x.t)}</b><b>${f(x.s)}</b></div>`).join("")+`</div></div>`;
 }
 function xCard(i,r,k,lv,st){
  const key=imgKey(r.style),L=N(r.line),src=key?(imgUrl.get(imgRow(key,L))||imgSlots(key).map(q=>imgUrl.get(q))[0]):"",cl=v=>Math.min(100,Math.max(0,v||0));
