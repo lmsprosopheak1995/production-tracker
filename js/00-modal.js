@@ -63,6 +63,43 @@
       if (f) f.focus();
     });
   }
+  /* uiPick(សារ, [{id,label,sub,hint}], {title, current, none}) → Promise<id | '' (ដកការជ្រើស) | undefined (បោះបង់)> */
+  window.uiPick = function (msg, items, o) {
+    css(); o = o || {};
+    const bx = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
+    const id = 'uiMd' + (++seq), dlg = document.createElement('dialog');
+    dlg.className = 'ui-md wide';
+    dlg.setAttribute('aria-labelledby', id + 't');
+    dlg.innerHTML = '<div class="ui-h"><span class="ui-i" aria-hidden="true">🔗</span><span id="' + id + 't">' + bx(o.title || 'ជ្រើសរើស') + '</span></div>' +
+      '<div class="ui-b">' + bx(msg) + '</div>' +
+      '<div style="padding:8px 20px 0"><input type="search" data-q placeholder="ស្វែងរក..." style="width:100%"></div>' +
+      '<div class="ui-d ui-pk" tabindex="0"></div>' +
+      '<div class="ft"><button type="button" data-r="x">បោះបង់</button>' + (o.current ? '<button type="button" data-r="n">' + bx(o.none || 'ដកការភ្ជាប់') + '</button>' : '') + '</div>';
+    document.body.appendChild(dlg);
+    const box = dlg.querySelector('.ui-pk'), qi = dlg.querySelector('[data-q]');
+    const draw = () => {
+      const q = qi.value.trim().toLowerCase();
+      const L = items.filter(x => !q || (String(x.label) + ' ' + String(x.sub || '')).toLowerCase().includes(q));
+      box.innerHTML = L.length ? L.map(x => '<button type="button" data-id="' + bx(x.id).replace(/"/g, '&quot;') + '" style="display:block;width:100%;text-align:left;margin:0 0 6px;padding:8px 10px;border-radius:9px' + (x.id === o.current ? ';border-color:var(--ac,#1d6fd8);background:color-mix(in srgb,var(--ac,#1d6fd8) 12%,transparent)' : '') + '">' +
+        (x.hint ? '<span style="float:right;font-size:.72rem;color:var(--ok,#2e7d32)">' + bx(x.hint) + '</span>' : '') +
+        '<b style="font-weight:600">' + bx(x.label) + '</b>' + (x.sub ? '<br><span style="font-size:.78rem;color:var(--mut,#6b7280)">' + bx(x.sub) + '</span>' : '') + '</button>').join('') : '<div style="text-align:center;color:var(--mut,#6b7280);padding:10px">រកមិនឃើញ</div>';
+    };
+    draw();
+    return new Promise(res => {
+      let done = false;
+      const fin = v => { if (done) return; done = true; try { dlg.close(); } catch (e) { } dlg.remove(); res(v); };
+      qi.addEventListener('input', draw);
+      dlg.addEventListener('click', e => {
+        const b = e.target.closest && e.target.closest('button');
+        if (b) { if (b.dataset.id != null) fin(b.dataset.id); else if (b.dataset.r === 'n') fin(''); else if (b.dataset.r === 'x') fin(undefined); }
+        else if (e.target === dlg) fin(undefined);
+      });
+      dlg.addEventListener('cancel', e => { e.preventDefault(); fin(undefined); });
+      dlg.addEventListener('close', () => fin(undefined));
+      dlg.showModal();
+      qi.focus();
+    });
+  };
   window.uiConfirm = (msg, o) => open(msg, o, true);
   window.uiAlert = (msg, o) => open(msg, o, false).then(() => undefined);
 })();

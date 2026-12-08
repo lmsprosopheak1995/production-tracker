@@ -34,7 +34,7 @@ function xFilters(){
  +".xi-g span{color:var(--mut);white-space:nowrap}.xi-g b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}"
  +".x-col{margin:6px 0 2px;font-size:.72rem;border:1px solid color-mix(in srgb,var(--bd) 80%,transparent);border-radius:8px;overflow:hidden}.x-col .xcs{max-height:150px;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 4px;scrollbar-width:thin}"
  +".x-col .xc{display:grid;grid-template-columns:1fr 54px 54px;gap:6px;padding:3px 0;align-items:start;border-bottom:1px solid color-mix(in srgb,var(--bd) 55%,transparent)}.x-col .xc:last-child{border-bottom:0}.x-col .xc span:first-child{white-space:normal;overflow-wrap:anywhere;line-height:1.3}"
- +".x-col .xc b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.x-col .xh{position:sticky;top:0;z-index:1;background:var(--card);padding-top:4px;color:var(--mut);font-size:.68rem}.x-col .xh b{font-weight:500}.x-col .xm{color:var(--mut);padding-top:2px}"
+ +".x-col .xc b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.x-col .xh{position:sticky;top:0;z-index:1;background:var(--card);padding-top:4px;color:var(--mut);font-size:.68rem}.x-col .xh b{font-weight:500}.x-col .xm{color:var(--mut);padding-top:2px}.x-rl{display:block;width:100%;margin:6px 0 2px;padding:3px 8px;font-size:.7rem;border:1px dashed var(--bd);border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}.x-rlb{border:0;background:transparent;padding:0 2px;font-size:.7rem;cursor:pointer;opacity:.7}"
  +".xi-r{font-size:.72rem;line-height:1.45;color:var(--mut);background:color-mix(in srgb,var(--tx) 5%,transparent);border-radius:8px;padding:5px 8px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}"
  +".xi-r.open{display:block}";
  document.head.appendChild(s);
@@ -65,26 +65,50 @@ function rptMap(){
  a.forEach(rp=>{
   if(!rp||!rp.proc)return;
   const tcp=sm(rp,"tcp"),sew=sm(rp,"sew"),plan=(rp.col||[]).reduce((q,x)=>q+N(x.planT),0),cs=[...new Set([...(rp.col||[]).map(x=>x.color),...(rp.proc.tcp||[]).map(e=>e.c),...(rp.proc.sew||[]).map(e=>e.c)])];
-  const o={has:!!(rp.proc.tcp&&rp.proc.tcp.length),tcp,sew,plan,pc:plan?tcp/plan*100:null,cols:cs.map(c=>({c,t:sm(rp,"tcp",c),s:sm(rp,"sew",c)})).filter(x=>x.t||x.s).sort((x,y)=>y.t-x.t||y.s-x.s)};
+  const o={id:rp.id,has:!!(rp.proc.tcp&&rp.proc.tcp.length),tcp,sew,plan,pc:plan?tcp/plan*100:null,cols:cs.map(c=>({c,t:sm(rp,"tcp",c),s:sm(rp,"sew",c)})).filter(x=>x.t||x.s).sort((x,y)=>y.t-x.t||y.s-x.s)};
   const k=nz(rp.contract);(by.get(k)||by.set(k,[]).get(k)).push({sty:nz(rp.style),o});
  });
  rptC=by;rptT=Date.now();return by;
 }
 /* ផ្គូផ្គង Contract + Style · បើ Style ខុសបន្តិច (ឧ. C8589 ↔ SW8589) ប្រើលេខស្នូលក្នុង Style (≥3 ខ្ទង់) · បើ Contract មានរបាយការណ៍តែមួយ ប្រើវា */
+function rptMapGet(){try{const o=JSON.parse(ls("prod_rptmap")||"{}");return o&&typeof o==="object"&&!Array.isArray(o)?o:{}}catch(e){return{}}}
+function rptKey(r){const nz=v=>String(v||"").trim().toLowerCase();return nz(r.ut)+"|"+nz(r.style)}
 function rptOf(r){
  const by=rptMap(),nz=v=>String(v||"").trim().toLowerCase(),arr=by.get(nz(r.ut))||[],s=nz(r.style),core=v=>(String(v).match(/\d{3,}/)||[""])[0];
+ const pid=rptMapGet()[rptKey(r)];
+ if(pid){for(const [,v] of by){const h=v.find(a=>a.o.id===pid);if(h)return h.o.has?h.o:null}}
  let x=arr.find(a=>a.sty===s);
  if(!x&&core(s)){const c=arr.filter(a=>core(a.sty)===core(s));if(c.length>=1)x=c[0]}
  if(!x&&arr.length===1)x=arr[0];
  return x&&x.o.has?x.o:null;
 }
-function rptCols(o){
+function rptCols(o,i){
  if(!o||!o.sew)return"";
  const L=o.cols,f=v=>N(v).toLocaleString();
- return`<div class="x-col"><div class="xcs" tabindex="0" title="ស្រូលមើលពណ៌ទាំងអស់"><div class="xc xh"><span>ពណ៌ (${L.length})</span><b>TCP</b><b>Sew</b></div>`+L.map(x=>`<div class="xc"><span>${esc(x.c)}</span><b>${f(x.t)}</b><b>${f(x.s)}</b></div>`).join("")+`</div></div>`;
+ return`<div class="x-col"><div class="xcs" tabindex="0" title="ស្រូលមើលពណ៌ទាំងអស់"><div class="xc xh"><span>ពណ៌ (${L.length}) <button type="button" class="x-rlb" title="ប្តូរ/ភ្ជាប់ Report" onclick="rptLink(${i})">🔗</button></span><b>TCP</b><b>Sew</b></div>`+L.map(x=>`<div class="xc"><span>${esc(x.c)}</span><b>${f(x.t)}</b><b>${f(x.s)}</b></div>`).join("")+`</div></div>`;
+}
+function rptLinkBtn(i,st){
+ if(st!=="run")return"";
+ try{const a=JSON.parse(ls("prod_rpt")||"[]");if(!Array.isArray(a)||!a.length)return""}catch(e){return""}
+ return`<button type="button" class="x-rl" onclick="rptLink(${i})">🔗 ភ្ជាប់ Daily Report (ដើម្បីបង្ហាញ TCP តាមពណ៌)</button>`;
+}
+async function rptLink(i){
+ const r=rows[i];if(!r)return;
+ let a=[];try{a=JSON.parse(ls("prod_rpt")||"[]");if(!Array.isArray(a))a=[]}catch(e){}
+ if(!a.length){msg("មិនទាន់មាន Daily Report · សូម Upload ជាមុន",1);return}
+ const nz=v=>String(v||"").trim().toLowerCase(),core=v=>(String(v).match(/\d{3,}/)||[""])[0],s=nz(r.style),m=rptMapGet(),cur=m[rptKey(r)];
+ const items=a.filter(x=>x&&x.id).map(x=>{
+  const sc=(nz(x.contract)===nz(r.ut)?4:0)+(nz(x.style)===s?3:core(nz(x.style))&&core(nz(x.style))===core(s)?2:0)+(x.po&&r.po&&nz(x.po)===nz(r.po)?2:0);
+  return{id:x.id,label:(x.contract||"")+" · "+(x.style||""),sub:"PO "+(x.po||"–")+(x.factory?" · "+x.factory:"")+(x.upd?" · update "+fd(x.upd):""),hint:sc>=3?"★ ត្រូវគ្នា":"",sc}
+ }).sort((p,q)=>q.sc-p.sc||p.label.localeCompare(q.label));
+ const v=await uiPick("កាតនេះ៖ "+r.ut+" · "+r.style+(r.po?" · PO "+r.po:"")+"\nជ្រើស Daily Report ដែលត្រូវនឹងវា (ប្រើសម្រាប់គ្រប់ Line នៃ Contract/Style នេះ)",items,{title:"ភ្ជាប់ Daily Report",current:cur,none:"ដកការភ្ជាប់"});
+ if(v===undefined)return;
+ const o=rptMapGet();if(v)o[rptKey(r)]=v;else delete o[rptKey(r)];
+ try{localStorage.setItem("prod_rptmap",JSON.stringify(o))}catch(e){msg("រក្សាទុកមិនបាន",1);return}
+ rptC=null;render();msg(v?"បានភ្ជាប់ Report":"បានដកការភ្ជាប់");
 }
 function xCard(i,r,k,lv,st){
  const key=imgKey(r.style),L=N(r.line),src=key?(imgUrl.get(imgRow(key,L))||imgSlots(key).map(q=>imgUrl.get(q))[0]):"",cl=v=>Math.min(100,Math.max(0,v||0));
  const bar=(t,v,tt)=>`<div class="x-bar"${tt?` title="${esc(tt)}"`:""}><span>${t}</span><div><i style="width:${cl(v)}%"></i></div><b>${pf(v)}</b></div>`,rb=rptOf(r);
- return `<div class="x-cd${r.tag?" t-"+r.tag:""}"><div class="x-ci"${key?` onclick="imgView(${imgId(key)},${L})"`:""}>${src?`<img src="${src}" alt="">`:"📷"}</div><div class="x-cb"><div class="x-h"><span class="lk" onclick="openOv('line',${i})">Line ${esc(r.line)}</span><span class="pill ${st}">${PL[st]}</span>${r.hl?`<span class="pill run">${r.hl==="new"?"🆕":"✎"}</span>`:""}</div><div class="x-t">${esc(r.style)}</div><div class="x-s">${esc(r.ut)}${r.po?" · PO "+esc(r.po):""}</div>${rb&&rb.pc!=null?bar("Cut",rb.pc,"Take Cutting Piece "+N(rb.tcp).toLocaleString()+" / Plan "+N(rb.plan).toLocaleString()):bar("Cut",k.pc)}${bar("Sew",k.ps)}${rptCols(rb)}${xInfo(r,k)}<div class="x-f"><span class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</span><span>Input ${N(r.inq).toLocaleString()}</span></div><div class="x-a"><button type="button" class="x-tg" onclick="tagRow(${i})">${r.tag?`<i class="dot d-${r.tag}" style="margin:0"></i>`:"○"}</button><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button><button type="button" onclick="rptSize(${i})" title="Size ពី Daily Report">📐</button><button type="button" onclick="openF(${i})">✎</button><button type="button" onclick="del(${i})">🗑</button></div></div></div>`;
+ return `<div class="x-cd${r.tag?" t-"+r.tag:""}"><div class="x-ci"${key?` onclick="imgView(${imgId(key)},${L})"`:""}>${src?`<img src="${src}" alt="">`:"📷"}</div><div class="x-cb"><div class="x-h"><span class="lk" onclick="openOv('line',${i})">Line ${esc(r.line)}</span><span class="pill ${st}">${PL[st]}</span>${r.hl?`<span class="pill run">${r.hl==="new"?"🆕":"✎"}</span>`:""}</div><div class="x-t">${esc(r.style)}</div><div class="x-s">${esc(r.ut)}${r.po?" · PO "+esc(r.po):""}</div>${rb&&rb.pc!=null?bar("Cut",rb.pc,"Take Cutting Piece "+N(rb.tcp).toLocaleString()+" / Plan "+N(rb.plan).toLocaleString()):bar("Cut",k.pc)}${bar("Sew",k.ps)}${rb?rptCols(rb,i):rptLinkBtn(i,st)}${xInfo(r,k)}<div class="x-f"><span class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</span><span>Input ${N(r.inq).toLocaleString()}</span></div><div class="x-a"><button type="button" class="x-tg" onclick="tagRow(${i})">${r.tag?`<i class="dot d-${r.tag}" style="margin:0"></i>`:"○"}</button><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button><button type="button" onclick="rptSize(${i})" title="Size ពី Daily Report">📐</button><button type="button" onclick="openF(${i})">✎</button><button type="button" onclick="del(${i})">🗑</button></div></div></div>`;
 }
