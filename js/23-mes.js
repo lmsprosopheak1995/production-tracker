@@ -2,6 +2,7 @@
    - មុខងារដាច់ដោយឡែក: អានតែទិន្នន័យពី key `prod_rpt` (Upload Daily Report) · មិនកែ rows / daily / Archive
    - បង្ហាញ: Plan → Cutting → TCP → Sewing → Ironing → Packing · WIP រវាងដំណាក់កាល · ចំណុចរាំងស្ទះ · Reject · ផលិតកម្មតាម Line
    - បន្ថែម: គោលដៅ Sewing ប្រចាំថ្ងៃតាម Line · កំណត់ត្រាម៉ាស៊ីន/Line ឈប់ (Downtime) · ប៉ាន់ស្មានថ្ងៃបញ្ចប់ (ETA) · Export Excel
+   - បន្ថែមទី២: ភ្ជាប់ Shipment តាម PO (អានតែប៉ុណ្ណោះពី Supabase table mes_shipments) · ក្រាហ្វ Downtime · គោលដៅ Sewing/ថ្ងៃ តាម Contract
    - ទិន្នន័យគោលដៅ/Downtime រក្សាក្នុង localStorage key `prod_mes` (រួមជាមួយ Cloud sync ដូចទិន្នន័យ prod ផ្សេង)
    - បើកពីម៉ឺនុយចំហៀង «MES» (openMes()) */
 (function () {
@@ -41,9 +42,32 @@
     document.head.appendChild(s);
   }
 
-  let M = { tg: {}, dt: [] };
-  function loadM() { try { const o = JSON.parse(localStorage.getItem('prod_mes') || 'null'); if (o && typeof o === 'object') M = { tg: o.tg && typeof o.tg === 'object' ? o.tg : {}, dt: Array.isArray(o.dt) ? o.dt : [] }; } catch (e) { M = { tg: {}, dt: [] }; } }
+  let M = { tg: {}, ct: {}, dt: [] }, ships = [], shipSt = '', pk = {};
+  function loadM() { try { const o = JSON.parse(localStorage.getItem('prod_mes') || 'null'); if (o && typeof o === 'object') M = { tg: o.tg && typeof o.tg === 'object' ? o.tg : {}, ct: o.ct && typeof o.ct === 'object' ? o.ct : {}, dt: Array.isArray(o.dt) ? o.dt : [] }; } catch (e) { M = { tg: {}, ct: {}, dt: [] }; } }
   function saveM() { try { localStorage.setItem('prod_mes', JSON.stringify(M)); return true; } catch (e) { alert('រក្សាទុកមិនបាន (browser ពេញ)'); return false; } }
+  /* ---------- Shipment (អានតែប៉ុណ្ណោះ) ---------- */
+  async function loadShip() {
+    const c = window.cloudSupa;
+    if (!c) { shipSt = 'no'; return; }
+    try {
+      const r = await c.from('mes_shipments').select('po_no,qty,status,ship_date');
+      if (r.error) { shipSt = 'err'; ships = []; return; }
+      ships = r.data || []; shipSt = 'ok';
+    } catch (e) { shipSt = 'err'; ships = []; }
+  }
+  function shipOf(po) {
+    const o = { shipped: 0, planned: 0, last: '' };
+    ships.forEach(x => {
+      if (String(x.po_no || '').trim() !== po) return;
+      if (x.status === 'planned') o.planned += n(x.qty);
+      else { o.shipped += n(x.qty); if (x.ship_date > o.last) o.last = x.ship_date; }
+    });
+    return o;
+  }
+  function calcPk() {
+    pk = {};
+    list.forEach(rp => { const po = String(rp.po || '').trim(); if (po) pk[po] = (pk[po] || 0) + sum(rp, 'pack', () => 1); });
+  }
   function load() { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); list = Array.isArray(a) ? a : []; } catch (e) { list = []; } }
 
   /* ---------- គណនា ---------- */
@@ -75,7 +99,10 @@
     const sd = {}; (rp.proc.sew || []).forEach(e => { if (e.d <= day) sd[e.d] = (sd[e.d] || 0) + n(e.t); });
     const l3 = Object.keys(sd).sort().slice(-3), avg = l3.length ? l3.reduce((a, k) => a + sd[k], 0) / l3.length : 0;
     const left = Math.max(0, plan - t.sew), eta = !plan ? null : !left ? 0 : avg ? Math.ceil(left / avg) : null;
-    return { eta, avg, left, rp, t, d, plan, wip, bn, al, rr, has, wipT: wip.reduce((s, w) => s + w.v, 0) };
+    const po = String(rp.po || '').trim(), sh = po && shipSt === 'ok' ? shipOf(po) : null, ready = sh ? (pk[po] || 0) - sh.shipped : null;
+    if (sh && sh.shipped > (pk[po] || 0)) al.push('Shipment (' + F(sh.shipped) + ') លើស Packing (' + F(pk[po] || 0) + ') — PO ' + po);
+    const ctg = n(M.ct[rp.id]), tdays = ctg && left ? Math.ceil(left / ctg) : null;
+    return { po, sh, ready, ctg, tdays, eta, avg, left, rp, t, d, plan, wip, bn, al, rr, has, wipT: wip.reduce((s, w) => s + w.v, 0) };
   }
 
   function lines(rp) {
@@ -100,6 +127,7 @@
       '<button type="button" data-a="v" data-v="line" class="ms-tab' + (view === 'line' ? ' on' : '') + '">តាម Line</button>' +
       '<button type="button" data-a="v" data-v="dt" class="ms-tab' + (view === 'dt' ? ' on' : '') + '">Downtime</button>' +
       '<button type="button" data-a="xl">⬇ Excel</button>' +
+      '<span style="font-size:.78rem;color:var(--mut)">' + (shipSt === 'ok' ? '🚚 Shipment ភ្ជាប់ (' + ships.length + ')' : shipSt === 'no' ? '🚚 Shipment មិនទាន់ភ្ជាប់' : shipSt === 'err' ? '🚚 Shipment: ទាញមិនបាន' : '🚚 កំពុងភ្ជាប់...') + '</span>' +
       '<input type="search" data-f="q" placeholder="ស្វែងរក Contract / Style / PO" value="' + E(q) + '">' +
       '</div>';
   }
@@ -118,7 +146,7 @@
   function vFlow(S) {
     if (!S.length) return '<div class="em">គ្មានទិន្នន័យ · សូម Upload Daily Report ក្នុងម៉ឺនុយ «Upload Daily Report» ជាមុន</div>';
     const th = '<th class="l">Contract</th><th class="l">Style</th><th class="l">PO</th><th>Plan</th>' +
-      ST.map(x => '<th>' + x[1] + '</th>').join('') + '<th>Reject</th><th>WIP</th><th>រាំងស្ទះ</th><th>ថ្ងៃនេះ Sew</th><th>ETA Sew</th><th>ពិនិត្យ</th>';
+      ST.map(x => '<th>' + x[1] + '</th>').join('') + '<th>Reject</th><th>WIP</th><th>រាំងស្ទះ</th><th>ថ្ងៃនេះ Sew</th><th>គោលដៅ/ថ្ងៃ</th><th>% គោលដៅ</th><th>ETA Sew</th><th>ដឹកហើយ</th><th>ត្រៀមដឹក</th><th>ពិនិត្យ</th>';
     const body = S.map(x => {
       const r = x.rp, on = sel === r.id;
       return '<tr class="mr' + (on ? ' on' : '') + '" data-a="sel" data-id="' + E(r.id) + '">' +
@@ -128,11 +156,15 @@
         '<td class="wp">' + F(x.wipT) + '</td>' +
         '<td' + (x.bn ? ' class="bn"' : '') + '>' + (x.bn ? E(x.bn.lb) + ' · ' + F(x.bn.v) : '–') + '</td>' +
         '<td>' + F(x.d.sew) + '</td>' +
-        '<td title="នៅសល់ ' + F(x.left) + ' · មធ្យម ' + F(Math.round(x.avg)) + '/ថ្ងៃ">' + (x.eta == null ? '–' : x.eta === 0 ? '✔' : '~' + x.eta + ' ថ្ងៃ') + '</td>' +
+        '<td><input type="number" min="0" style="width:84px" data-f="ct" data-id="' + E(r.id) + '" value="' + (x.ctg || '') + '" placeholder="គោលដៅ"></td>' +
+        '<td' + (x.ctg && x.d.sew < x.ctg ? ' class="wp"' : '') + '>' + (x.ctg ? pcs(pc(x.d.sew, x.ctg)) : '–') + '</td>' +
+        '<td title="នៅសល់ ' + F(x.left) + ' · មធ្យម ' + F(Math.round(x.avg)) + '/ថ្ងៃ">' + (x.eta == null ? '–' : x.eta === 0 ? '✔' : '~' + x.eta + ' ថ្ងៃ') + (x.tdays != null ? '<br><small style="color:var(--mut)">តាមគោលដៅ ~' + x.tdays + '</small>' : '') + '</td>' +
+        '<td title="Shipment តាម PO ' + E(x.po) + '">' + (x.sh ? F(x.sh.shipped) + (x.sh.planned ? ' <small style="color:var(--mut)">(+' + F(x.sh.planned) + ' ផែនការ)</small>' : '') : '–') + '</td>' +
+        '<td' + (x.ready != null && x.ready > 0 ? ' class="wp"' : '') + ' title="Packing − ដឹកហើយ (រាប់តាម PO)">' + (x.ready == null ? '–' : x.ready < 0 ? '⚠ ' + F(x.ready) : F(x.ready)) + '</td>' +
         '<td>' + (x.al.length ? '⚠ ' + x.al.length : '<span style="color:var(--mut)">–</span>') + '</td></tr>';
     }).join('');
     const cur = S.find(x => x.rp.id === sel);
-    return '<div class="wrap"><table style="min-width:1200px"><thead><tr>' + th + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+    return '<div class="wrap"><table style="min-width:1560px"><thead><tr>' + th + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
       (cur ? detail(cur) : '<div style="color:var(--mut);font-size:.8rem;margin-top:8px">ចុចលើជួរ ដើម្បីមើលលម្អិត (Color · ៧ ថ្ងៃចុងក្រោយ · ការព្រមាន)</div>');
   }
 
@@ -147,6 +179,7 @@
     return '<h4>' + E(r.contract) + ' · ' + E(r.style) + (r.po ? ' · PO ' + E(r.po) : '') + (r.factory ? ' · ' + E(short(r.factory)) : '') + '</h4>' +
       (x.al.length ? x.al.map(a => '<div class="al">⚠ ' + E(a) + '</div>').join('') : '') +
       '<div style="font-size:.8rem;color:var(--mut);margin-bottom:6px">WIP: ' + x.wip.map(w => E(w.lb) + ' ' + F(w.v)).join(' · ') + (r.upd ? ' · Report update ' + fdt(r.upd) : '') + '</div>' +
+      (x.sh ? '<div style="font-size:.8rem;color:var(--mut);margin-bottom:6px">🚚 PO ' + E(x.po) + ': ដឹកហើយ ' + F(x.sh.shipped) + ' · ផែនការដឹក ' + F(x.sh.planned) + (x.sh.last ? ' · ដឹកចុងក្រោយ ' + fdt(x.sh.last) : '') + ' · ត្រៀមដឹក (Pack−ដឹក) ' + F(x.ready) + '</div>' : '') +
       '<div class="wrap"><table style="min-width:640px"><thead><tr><th class="l">Color</th><th>Plan</th>' + ST.map(s => '<th>' + s[1] + '</th>').join('') + '<th>Reject</th></tr></thead><tbody>' + (colRows || '<tr><td colspan="8" class="em">គ្មាន Color</td></tr>') + '</tbody></table></div>' +
       '<h4>៧ ថ្ងៃចុងក្រោយ (ដល់ ' + fdt(day) + ')</h4>' +
       '<div class="wrap"><table style="min-width:560px"><thead><tr><th class="l">ថ្ងៃ</th>' + ST.map(s => '<th>' + s[1] + '</th>').join('') + '<th>Reject</th></tr></thead><tbody>' + dRows + '</tbody></table></div>';
@@ -179,6 +212,19 @@
       '</tbody><tfoot><tr><td class="l"><b>សរុប</b></td>' + ST.map(s => '<td><b>' + F(tot(s[0])) + '</b></td>').join('') + '<td><b>' + F(tT) + '</b></td><td><b>' + (tT ? pcs(pc(tot('sew'), tT)) : '–') + '</b></td><td><b>' + F(L.reduce((a, o) => a + dtMin(o.l), 0)) + ' នាទី</b></td><td></td></tr></tfoot></table></div>';
   }
 
+  function dtChart() {
+    const ds = []; for (let j = 13; j >= 0; j--) { const d = new Date((day || tod()) + 'T00:00:00'); d.setDate(d.getDate() - j); ds.push(ymd(d)); }
+    const vs = ds.map(d => M.dt.filter(x => x.d === d).reduce((a, x) => a + n(x.m), 0)), mx = Math.max(1, ...vs), H = 130, bw = 24;
+    if (!vs.some(v => v)) return '<div class="em">មិនទាន់មានកំណត់ត្រា Downtime ក្នុង ១៤ ថ្ងៃចុងក្រោយ</div>';
+    const svg = '<svg viewBox="0 0 ' + (ds.length * 44 + 20) + ' ' + (H + 34) + '" style="width:100%;max-width:700px;height:auto" role="img" aria-label="Downtime ១៤ ថ្ងៃ">' +
+      ds.map((d, j) => { const x = 10 + j * 44, h = vs[j] / mx * H; return '<rect x="' + x + '" y="' + (H - h + 14) + '" width="' + bw + '" height="' + h + '" rx="3" fill="var(--warn,#b45309)"><title>' + fdt(d) + ' · ' + F(vs[j]) + ' នាទី</title></rect>' +
+        (vs[j] ? '<text x="' + (x + bw / 2) + '" y="' + (H - h + 10) + '" text-anchor="middle" font-size="10" fill="var(--tx,#000)">' + vs[j] + '</text>' : '') +
+        '<text x="' + (x + bw / 2) + '" y="' + (H + 30) + '" text-anchor="middle" font-size="10" fill="var(--mut,#888)">' + d.slice(8) + '/' + d.slice(5, 7) + '</text>'; }).join('') + '</svg>';
+    const rg = M.dt.filter(x => x.d >= ds[0] && x.d <= ds[13]), grp = (f) => { const o = {}; rg.forEach(x => { const k = f(x) || '–'; o[k] = (o[k] || 0) + n(x.m); }); return Object.keys(o).sort((a, b) => o[b] - o[a]).slice(0, 6).map(k => [k, o[k]]); };
+    const hb = (arr, pre) => { const m = Math.max(1, ...arr.map(a => a[1])); return arr.map(a => '<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + E(a[0]) + '">' + pre + E(a[0]) + '</span><div style="flex:1;background:var(--bd,#ddd);height:10px;border-radius:5px"><i style="display:block;height:100%;width:' + Math.round(a[1] / m * 100) + '%;background:var(--warn,#b45309);border-radius:5px"></i></div><b style="min-width:70px;text-align:right">' + F(a[1]) + ' នាទី</b></div>').join(''); };
+    return '<div class="x-sc" style="overflow-x:auto">' + svg + '</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:8px"><div><b>មូលហេតុ (១៤ ថ្ងៃ)</b>' + hb(grp(x => x.r), '') + '</div><div><b>តាម Line (១៤ ថ្ងៃ)</b>' + hb(grp(x => x.l), 'Line ') + '</div></div>';
+  }
+
   function vDown() {
     const all = M.dt.filter(x => x.d === day), tot = all.reduce((a, x) => a + n(x.m), 0);
     const by = {}; all.forEach(x => { const k = x.r || '–'; by[k] = (by[k] || 0) + n(x.m); });
@@ -187,14 +233,15 @@
     return '<h4 style="margin-top:0">កត់ត្រា Downtime · ' + fdt(day) + '</h4>' +
       '<div class="ms-bar"><input type="text" data-f="dl" placeholder="Line" style="width:80px"><input type="number" min="1" data-f="dm" placeholder="នាទី" style="width:90px"><input type="text" data-f="dr" placeholder="មូលហេតុ (ឧ. ម៉ាស៊ីនខូច, ខ្វះក្រណាត់)" style="flex:1;min-width:200px"><button type="button" class="p" data-a="adddt">+ បន្ថែម</button></div>' +
       '<div class="sum"><div><b>' + F(tot) + ' នាទី</b><span>សរុបថ្ងៃនេះ (' + (tot / 60).toFixed(1) + ' ម៉ោង)</span></div><div><b>' + all.length + '</b><span>ចំនួនករណី</span></div>' + (rs[0] ? '<div><b>' + E(rs[0]) + '</b><span>មូលហេតុធំជាងគេ · ' + F(by[rs[0]]) + ' នាទី</span></div>' : '') + '</div>' +
-      '<div class="wrap"><table style="min-width:420px"><thead><tr><th class="l">Line</th><th>នាទី</th><th class="l">មូលហេតុ</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" class="em">មិនទាន់មានកំណត់ត្រាសម្រាប់ថ្ងៃនេះ</td></tr>') + '</tbody></table></div>';
+      '<div class="wrap"><table style="min-width:420px"><thead><tr><th class="l">Line</th><th>នាទី</th><th class="l">មូលហេតុ</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" class="em">មិនទាន់មានកំណត់ត្រាសម្រាប់ថ្ងៃនេះ</td></tr>') + '</tbody></table></div>' +
+      '<h4>ក្រាហ្វ Downtime · ១៤ ថ្ងៃ ដល់ ' + fdt(day) + '</h4>' + dtChart();
   }
 
   function exportXl(S) {
     if (typeof XLSX === 'undefined') { alert('មិនអាចផ្ទុក Excel library (ត្រូវការអ៊ីនធឺណិត)'); return; }
     if (!S.length) { alert('គ្មានទិន្នន័យ'); return; }
-    const H = ['Contract', 'Style', 'PO', 'Plan', ...ST.map(x => x[1]), 'Reject', 'Reject %', ...WP.map(w => 'WIP ' + w[2]), 'រាំងស្ទះ', 'Sew ថ្ងៃ ' + day, 'ETA Sew (ថ្ងៃ)'];
-    const A = [H, ...S.map(x => [x.rp.contract, x.rp.style, x.rp.po, x.plan, ...ST.map(s => x.t[s[0]]), x.t.rej, x.rr == null ? '' : x.rr, ...x.wip.map(w => w.v), x.bn ? x.bn.lb : '', x.d.sew, x.eta == null ? '' : x.eta])];
+    const H = ['Contract', 'Style', 'PO', 'Plan', ...ST.map(x => x[1]), 'Reject', 'Reject %', ...WP.map(w => 'WIP ' + w[2]), 'រាំងស្ទះ', 'Sew ថ្ងៃ ' + day, 'គោលដៅ/ថ្ងៃ', 'ETA Sew (ថ្ងៃ)', 'ដឹកហើយ (PO)', 'ត្រៀមដឹក'];
+    const A = [H, ...S.map(x => [x.rp.contract, x.rp.style, x.rp.po, x.plan, ...ST.map(s => x.t[s[0]]), x.t.rej, x.rr == null ? '' : x.rr, ...x.wip.map(w => w.v), x.bn ? x.bn.lb : '', x.d.sew, x.ctg || '', x.eta == null ? '' : x.eta, x.sh ? x.sh.shipped : '', x.ready == null ? '' : x.ready])];
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(A), 'MES');
     const dt = [['ថ្ងៃ', 'Line', 'នាទី', 'មូលហេតុ'], ...M.dt.slice().sort((a, b) => a.d.localeCompare(b.d)).map(x => [x.d, x.l, n(x.m), x.r])];
     if (dt.length > 1) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dt), 'Downtime');
@@ -204,6 +251,7 @@
   function draw() {
     const b = dlg.querySelector('.ms-b'), keep = b.scrollTop, fq = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.f === 'q';
     const ql = q.trim().toLowerCase();
+    calcPk();
     const S = list.map(stat).filter(x => !ql || (x.rp.contract + ' ' + x.rp.style + ' ' + x.rp.po).toLowerCase().includes(ql))
       .sort((a, b) => (b.al.length - a.al.length) || (b.wipT - a.wipT));
     b.innerHTML = head() + cards(S) + '<div style="height:10px"></div>' + (view === 'line' ? vLine(S) : view === 'dt' ? vDown() : vFlow(S));
@@ -219,6 +267,7 @@
     dlg.innerHTML = '<div class="ms-h"><span>🏭 MES · ត្រួតពិនិត្យលំហូរផលិតកម្ម</span><button type="button" data-a="close">បិទ</button></div><div class="ms-b"></div>';
     document.body.appendChild(dlg);
     dlg.addEventListener('click', e => {
+      if (e.target.closest('input')) return;
       const t = e.target.closest('[data-a]'); if (!t) return;
       const a = t.dataset.a;
       if (a === 'close') dlg.close();
@@ -236,6 +285,7 @@
     });
     dlg.addEventListener('input', e => { if (e.target.dataset.f === 'q') { q = e.target.value; draw(); } });
     dlg.addEventListener('change', e => {
+      if (e.target.dataset.f === 'ct') { const v = n(e.target.value), id = e.target.dataset.id; if (v > 0) M.ct[id] = v; else delete M.ct[id]; saveM(); draw(); return; }
       if (e.target.dataset.f === 'tg') { const v = n(e.target.value); if (v > 0) M.tg[e.target.dataset.l] = v; else delete M.tg[e.target.dataset.l]; saveM(); draw(); return; }
       if (e.target.dataset.f === 'day' && DRE.test(e.target.value)) { day = e.target.value; draw(); }
     });
@@ -245,7 +295,8 @@
     mk(); load(); loadM();
     if (!day) day = lastDate() || tod();
     if (sel && !list.some(r => r.id === sel)) sel = '';
-    draw();
+    shipSt = ''; draw();
     if (!dlg.open) dlg.showModal();
+    loadShip().then(() => { if (dlg.open) draw(); });
   };
 })();
