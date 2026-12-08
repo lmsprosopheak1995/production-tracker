@@ -44,7 +44,7 @@
     document.head.appendChild(s);
   }
 
-  let gs = 'cut', per = 'day', note = '', noteT = null, alN = 0, M = { tg: {}, ct: {}, dt: [] }, ships = [], shipSt = '', pk = {};
+  let gq = '', gs = 'cut', per = 'day', note = '', noteT = null, alN = 0, M = { tg: {}, ct: {}, dt: [] }, ships = [], shipSt = '', pk = {};
   function loadM() { try { const o = JSON.parse(localStorage.getItem('prod_mes') || 'null'); if (o && typeof o === 'object') M = { tg: o.tg && typeof o.tg === 'object' ? o.tg : {}, ct: o.ct && typeof o.ct === 'object' ? o.ct : {}, dt: Array.isArray(o.dt) ? o.dt : [] }; } catch (e) { M = { tg: {}, ct: {}, dt: [] }; } }
   function saveM() { try { localStorage.setItem('prod_mes', JSON.stringify(M)); return true; } catch (e) { alert('រក្សាទុកមិនបាន (browser ពេញ)'); return false; } }
   /* ---------- Shipment (អានតែប៉ុណ្ណោះ) ---------- */
@@ -240,11 +240,12 @@
     return [...m.values()].sort((a, b) => String(a.l).localeCompare(String(b.l), undefined, { numeric: true }) || String(a.rp.contract).localeCompare(String(b.rp.contract)) || String(a.c).localeCompare(String(b.c)));
   }
   function vGroup(S) {
-    const G = colAgg(S), st = gStages(), one = st.length === 1, p1 = st[0];
+    const gl = gq.trim().toLowerCase(), G0 = colAgg(S), G = gl ? G0.filter(o => (String(o.l) + ' ' + String(o.c)).toLowerCase().includes(gl)) : G0, st = gStages(), one = st.length === 1, p1 = st[0];
     const btn = (a, v, cur, t) => '<button type="button" data-a="' + a + '" data-v="' + v + '" class="ms-tab' + (cur === v ? ' on' : '') + '">' + t + '</button>';
     const tb = '<div class="ms-bar">' + btn('gs', 'cut', gs, 'ក្រុមកាត់ (បើកក្រណាត់)') + btn('gs', 'sew', gs, 'ក្រុមដេរ') + btn('gs', 'both', gs, 'ទាំងពីរ') +
-      '<span style="width:14px"></span>' + btn('per', 'day', per, 'ថ្ងៃ ' + fdt(day)) + btn('per', 'all', per, 'សរុបទាំងអស់') + '</div>';
-    if (!G.length) return tb + '<div class="em">គ្មានទិន្នន័យ' + (per === 'day' ? 'សម្រាប់ថ្ងៃ ' + fdt(day) : '') + '</div>';
+      '<span style="width:14px"></span>' + btn('per', 'day', per, 'ថ្ងៃ ' + fdt(day)) + btn('per', 'all', per, 'សរុបទាំងអស់') +
+      '<input type="search" data-f="gq" placeholder="ស្វែងរកក្រុម / ពណ៌" value="' + E(gq) + '" style="width:190px"></div>';
+    if (!G.length) return tb + '<div class="em">' + (gl && G0.length ? 'រកមិនឃើញ «' + E(gq) + '»' : 'គ្មានទិន្នន័យ' + (per === 'day' ? 'សម្រាប់ថ្ងៃ ' + fdt(day) : '')) + '</div>';
     const by = new Map(); G.forEach(o => { if (!by.has(o.l)) by.set(o.l, []); by.get(o.l).push(o); });
     const T = f => G.reduce((a, o) => a + o[f], 0), cols = new Set(G.map(o => o.c)).size;
     const cd = (v, l) => '<div><b>' + v + '</b><span>' + l + '</span></div>';
@@ -360,7 +361,7 @@
   }
 
   function draw() {
-    const b = dlg.querySelector('.ms-b'), keep = b.scrollTop, fq = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.f === 'q';
+    const b = dlg.querySelector('.ms-b'), keep = b.scrollTop, fq = document.activeElement && document.activeElement.dataset && ['q', 'gq'].includes(document.activeElement.dataset.f) ? document.activeElement.dataset.f : '';
     const ql = q.trim().toLowerCase();
     calcPk();
     const S = list.map(stat).filter(x => !ql || (x.rp.contract + ' ' + x.rp.style + ' ' + x.rp.po).toLowerCase().includes(ql))
@@ -369,7 +370,7 @@
     b.innerHTML = head() + cards(S) + '<div style="height:10px"></div>' + (view === 'line' ? vLine(S) : view === 'dt' ? vDown() : view === 'gc' ? vGroup(S) : view === 'al' ? vAlert(S) : view === 'rj' ? vRej(S) : vFlow(S));
     curS = S;
     b.scrollTop = keep;
-    if (fq) { const i = b.querySelector('[data-f=q]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+    if (fq) { const i = b.querySelector('[data-f=' + fq + ']'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   }
 
   function mk() {
@@ -399,7 +400,7 @@
       else if (a === 'deldt') { if (!confirm('លុបកំណត់ត្រានេះ?')) return; M.dt = M.dt.filter(x => x.id !== t.dataset.id); saveM(); draw(); }
       else if (a === 'sel') { sel = sel === t.dataset.id ? '' : t.dataset.id; draw(); }
     });
-    dlg.addEventListener('input', e => { if (e.target.dataset.f === 'q') { q = e.target.value; draw(); } });
+    dlg.addEventListener('input', e => { const f = e.target.dataset.f; if (f === 'q') { q = e.target.value; draw(); } else if (f === 'gq') { gq = e.target.value; draw(); } });
     dlg.addEventListener('change', e => {
       if (e.target.dataset.f === 'ct') { const v = n(e.target.value), id = e.target.dataset.id; if (v > 0) M.ct[id] = v; else delete M.ct[id]; saveM(); draw(); return; }
       if (e.target.dataset.f === 'tg') { const v = n(e.target.value); if (v > 0) M.tg[e.target.dataset.l] = v; else delete M.tg[e.target.dataset.l]; saveM(); draw(); return; }
