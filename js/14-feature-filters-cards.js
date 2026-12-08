@@ -32,6 +32,9 @@ function xFilters(){
  +".xi-g{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;font-size:.74rem}"
  +".xi-g div{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}"
  +".xi-g span{color:var(--mut);white-space:nowrap}.xi-g b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}"
+ +".x-col{margin:6px 0 2px;font-size:.72rem;border:1px solid color-mix(in srgb,var(--bd) 80%,transparent);border-radius:8px;padding:4px 8px}"
+ +".x-col .xc{display:grid;grid-template-columns:1fr 54px 54px;gap:6px;padding:2px 0;align-items:baseline}.x-col .xc span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+ +".x-col .xc b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.x-col .xh{color:var(--mut);font-size:.68rem}.x-col .xh b{font-weight:500}.x-col .xm{color:var(--mut);padding-top:2px}"
  +".xi-r{font-size:.72rem;line-height:1.45;color:var(--mut);background:color-mix(in srgb,var(--tx) 5%,transparent);border-radius:8px;padding:5px 8px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}"
  +".xi-r.open{display:block}";
  document.head.appendChild(s);
@@ -51,8 +54,32 @@ function xInfo(r,k){
   +(r.rem?`<div class="xi-r" title="ចុចដើម្បីបង្ហាញទាំងអស់" onclick="this.classList.toggle('open')">${esc(r.rem)}</div>`:"")
   +`</div>`;
 }
+/* ទាញពី Take Cutting Piece (TCP) ក្នុង Daily Report (prod_rpt) · បែកចែកពណ៌ បើមាន Sewing */
+let rptC=null,rptT=0;
+window.rptBust=()=>{rptC=null};
+function rptMap(){
+ if(rptC&&Date.now()-rptT<800)return rptC;
+ const m=new Map(),by=new Map();let a=[];
+ try{a=JSON.parse(ls("prod_rpt")||"[]");if(!Array.isArray(a))a=[]}catch(e){a=[]}
+ const nz=v=>String(v||"").trim().toLowerCase(),sm=(rp,p,c)=>((rp.proc||{})[p]||[]).reduce((q,e)=>q+(!c||e.c===c?N(e.t):0),0);
+ a.forEach(rp=>{
+  if(!rp||!rp.proc)return;
+  const tcp=sm(rp,"tcp"),sew=sm(rp,"sew"),plan=(rp.col||[]).reduce((q,x)=>q+N(x.planT),0),cs=[...new Set([...(rp.col||[]).map(x=>x.color),...(rp.proc.tcp||[]).map(e=>e.c),...(rp.proc.sew||[]).map(e=>e.c)])];
+  const o={has:!!(rp.proc.tcp&&rp.proc.tcp.length),tcp,sew,plan,pc:plan?tcp/plan*100:null,cols:cs.map(c=>({c,t:sm(rp,"tcp",c),s:sm(rp,"sew",c)})).filter(x=>x.t||x.s).sort((x,y)=>y.t-x.t||y.s-x.s)};
+  m.set(nz(rp.contract)+"|"+nz(rp.style),o);
+  const k=nz(rp.contract);(by.get(k)||by.set(k,[]).get(k)).push(o);
+ });
+ by.forEach((v,k)=>{if(v.length===1)m.set(k,v[0])});
+ rptC=m;rptT=Date.now();return m;
+}
+function rptOf(r){const m=rptMap(),nz=v=>String(v||"").trim().toLowerCase(),o=m.get(nz(r.ut)+"|"+nz(r.style))||m.get(nz(r.ut));return o&&o.has?o:null}
+function rptCols(o){
+ if(!o||!o.sew)return"";
+ const sh=c=>String(c||"").replace(/\s*[\u4e00-\u9fff]+\s*$/,"")||String(c||""),L=o.cols.slice(0,6),more=o.cols.length-L.length,f=v=>N(v).toLocaleString();
+ return`<div class="x-col"><div class="xc xh"><span>ពណ៌</span><b>TCP</b><b>Sew</b></div>`+L.map(x=>`<div class="xc"><span title="${esc(x.c)}">${esc(sh(x.c))}</span><b>${f(x.t)}</b><b>${f(x.s)}</b></div>`).join("")+(more>0?`<div class="xm">+${more} ពណ៌ទៀត</div>`:"")+`</div>`;
+}
 function xCard(i,r,k,lv,st){
  const key=imgKey(r.style),L=N(r.line),src=key?(imgUrl.get(imgRow(key,L))||imgSlots(key).map(q=>imgUrl.get(q))[0]):"",cl=v=>Math.min(100,Math.max(0,v||0));
- const bar=(t,v)=>`<div class="x-bar"><span>${t}</span><div><i style="width:${cl(v)}%"></i></div><b>${pf(v)}</b></div>`;
- return `<div class="x-cd${r.tag?" t-"+r.tag:""}"><div class="x-ci"${key?` onclick="imgView(${imgId(key)},${L})"`:""}>${src?`<img src="${src}" alt="">`:"📷"}</div><div class="x-cb"><div class="x-h"><span class="lk" onclick="openOv('line',${i})">Line ${esc(r.line)}</span><span class="pill ${st}">${PL[st]}</span>${r.hl?`<span class="pill run">${r.hl==="new"?"🆕":"✎"}</span>`:""}</div><div class="x-t">${esc(r.style)}</div><div class="x-s">${esc(r.ut)}${r.po?" · PO "+esc(r.po):""}</div>${bar("Cut",k.pc)}${bar("Sew",k.ps)}${xInfo(r,k)}<div class="x-f"><span class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</span><span>Input ${N(r.inq).toLocaleString()}</span></div><div class="x-a"><button type="button" class="x-tg" onclick="tagRow(${i})">${r.tag?`<i class="dot d-${r.tag}" style="margin:0"></i>`:"○"}</button><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button><button type="button" onclick="rptSize(${i})" title="Size ពី Daily Report">📐</button><button type="button" onclick="openF(${i})">✎</button><button type="button" onclick="del(${i})">🗑</button></div></div></div>`;
+ const bar=(t,v,tt)=>`<div class="x-bar"${tt?` title="${esc(tt)}"`:""}><span>${t}</span><div><i style="width:${cl(v)}%"></i></div><b>${pf(v)}</b></div>`,rb=rptOf(r);
+ return `<div class="x-cd${r.tag?" t-"+r.tag:""}"><div class="x-ci"${key?` onclick="imgView(${imgId(key)},${L})"`:""}>${src?`<img src="${src}" alt="">`:"📷"}</div><div class="x-cb"><div class="x-h"><span class="lk" onclick="openOv('line',${i})">Line ${esc(r.line)}</span><span class="pill ${st}">${PL[st]}</span>${r.hl?`<span class="pill run">${r.hl==="new"?"🆕":"✎"}</span>`:""}</div><div class="x-t">${esc(r.style)}</div><div class="x-s">${esc(r.ut)}${r.po?" · PO "+esc(r.po):""}</div>${rb&&rb.pc!=null?bar("Cut",rb.pc,"Take Cutting Piece "+N(rb.tcp).toLocaleString()+" / Plan "+N(rb.plan).toLocaleString()):bar("Cut",k.pc)}${bar("Sew",k.ps)}${rptCols(rb)}${xInfo(r,k)}<div class="x-f"><span class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</span><span>Input ${N(r.inq).toLocaleString()}</span></div><div class="x-a"><button type="button" class="x-tg" onclick="tagRow(${i})">${r.tag?`<i class="dot d-${r.tag}" style="margin:0"></i>`:"○"}</button><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button><button type="button" onclick="rptSize(${i})" title="Size ពី Daily Report">📐</button><button type="button" onclick="openF(${i})">✎</button><button type="button" onclick="del(${i})">🗑</button></div></div></div>`;
 }

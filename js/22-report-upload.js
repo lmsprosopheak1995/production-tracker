@@ -179,14 +179,14 @@
     if (i >= 0 && !await uiConfirm('មានរបាយការណ៍ ' + cur.contract + ' / ' + cur.style + ' ក្នុងប្រព័ន្ធរួចហើយ។ ជំនួសដោយថ្មី?\nអ្វីដែលនឹងប្តូរ (ស្រូលមើលបាន)៖', { html: diffHtml(list[i], cur), title: 'ជំនួសរបាយការណ៍ចាស់?', ok: 'ជំនួស', danger: false })) return;
     const nl = list.slice(); if (i >= 0) nl[i] = cur; else nl.push(cur);
     try { localStorage.setItem(KEY, JSON.stringify(nl)); } catch (e) { say('រក្សាទុកមិនបាន (browser ពេញ) — សូមលុបរបាយការណ៍ចាស់ៗ', 1); return; }
-    list = nl; saved = true; draw(); say('រក្សាទុករួច · ' + cur.contract + ' / ' + cur.style);
+    list = nl; saved = true; window.rptBust && window.rptBust(); draw(); say('រក្សាទុករួច · ' + cur.contract + ' / ' + cur.style);
   }
   async function del() {
     if (!cur || !saved) return;
     if (!await uiConfirm('លុបរបាយការណ៍ ' + cur.contract + ' / ' + cur.style + ' ចេញពីប្រព័ន្ធ? (ទិន្នន័យ Contract ក្នុងតារាងមិនប៉ះពាល់)')) return;
     const nl = list.filter(x => x.id !== cur.id);
     try { localStorage.setItem(KEY, JSON.stringify(nl)); } catch (e) { say('លុបមិនបាន', 1); return; }
-    list = nl; cur = nl[0] || null; saved = !!cur; draw(); say('លុបរួច');
+    list = nl; cur = nl[0] || null; saved = !!cur; window.rptBust && window.rptBust(); draw(); say('លុបរួច');
   }
 
   /* ---------- អាន File ---------- */
