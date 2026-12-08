@@ -3,6 +3,7 @@
    - បង្ហាញ: Plan → Cutting → TCP → Sewing → Ironing → Packing · WIP រវាងដំណាក់កាល · ចំណុចរាំងស្ទះ · Reject · ផលិតកម្មតាម Line
    - បន្ថែម: គោលដៅ Sewing ប្រចាំថ្ងៃតាម Line · កំណត់ត្រាម៉ាស៊ីន/Line ឈប់ (Downtime) · ប៉ាន់ស្មានថ្ងៃបញ្ចប់ (ETA) · Export Excel
    - បន្ថែមទី២: ភ្ជាប់ Shipment តាម PO (អានតែប៉ុណ្ណោះពី Supabase table mes_shipments) · ក្រាហ្វ Downtime · គោលដៅ Sewing/ថ្ងៃ តាម Contract
+   - បន្ថែមទី៣: ផ្ទាំងព្រមាន (រួម) · ផ្ទាំង Reject + ក្រាហ្វ · ក្រាហ្វ Sewing vs គោលដៅ · ចម្លងសង្ខេប MES (សម្រាប់ផ្ញើក្រុម)
    - ទិន្នន័យគោលដៅ/Downtime រក្សាក្នុង localStorage key `prod_mes` (រួមជាមួយ Cloud sync ដូចទិន្នន័យ prod ផ្សេង)
    - បើកពីម៉ឺនុយចំហៀង «MES» (openMes()) */
 (function () {
@@ -42,7 +43,7 @@
     document.head.appendChild(s);
   }
 
-  let M = { tg: {}, ct: {}, dt: [] }, ships = [], shipSt = '', pk = {};
+  let note = '', noteT = null, alN = 0, M = { tg: {}, ct: {}, dt: [] }, ships = [], shipSt = '', pk = {};
   function loadM() { try { const o = JSON.parse(localStorage.getItem('prod_mes') || 'null'); if (o && typeof o === 'object') M = { tg: o.tg && typeof o.tg === 'object' ? o.tg : {}, ct: o.ct && typeof o.ct === 'object' ? o.ct : {}, dt: Array.isArray(o.dt) ? o.dt : [] }; } catch (e) { M = { tg: {}, ct: {}, dt: [] }; } }
   function saveM() { try { localStorage.setItem('prod_mes', JSON.stringify(M)); return true; } catch (e) { alert('រក្សាទុកមិនបាន (browser ពេញ)'); return false; } }
   /* ---------- Shipment (អានតែប៉ុណ្ណោះ) ---------- */
@@ -93,6 +94,7 @@
     if (t.iron > t.sew && t.sew) al.push('Ironing លើស Sewing (' + F(t.iron - t.sew) + ')');
     if (t.pack > t.iron && t.iron) al.push('Packing លើស Ironing (' + F(t.pack - t.iron) + ')');
     if (plan && t.pack > plan) al.push('Packing លើស Order Plan (' + F(t.pack - plan) + ')');
+    if (rp.upd) { const ag = Math.round((new Date(day + 'T00:00:00') - new Date(rp.upd + 'T00:00:00')) / 864e5); if (ag > 2) al.push('Report មិនទាន់ update ' + ag + ' ថ្ងៃ (ចុងក្រោយ ' + fdt(rp.upd) + ')'); }
     const rr = pc(t.rej, t.sew);
     if (rr != null && rr > RJ) al.push('Reject ' + rr + '% (> ' + RJ + '%)');
     /* ETA: ចំនួន Sewing ដែលនៅសល់ ÷ មធ្យម Sewing ក្នុង ៣ ថ្ងៃចុងក្រោយដែលមានទិន្នន័យ */
@@ -125,8 +127,12 @@
       '<button type="button" data-a="today">ថ្ងៃនេះ</button>' +
       '<button type="button" data-a="v" data-v="flow" class="ms-tab' + (view === 'flow' ? ' on' : '') + '">លំហូរ / WIP</button>' +
       '<button type="button" data-a="v" data-v="line" class="ms-tab' + (view === 'line' ? ' on' : '') + '">តាម Line</button>' +
+      '<button type="button" data-a="v" data-v="al" class="ms-tab' + (view === 'al' ? ' on' : '') + '">⚠ ព្រមាន' + (alN ? ' (' + alN + ')' : '') + '</button>' +
+      '<button type="button" data-a="v" data-v="rj" class="ms-tab' + (view === 'rj' ? ' on' : '') + '">Reject</button>' +
       '<button type="button" data-a="v" data-v="dt" class="ms-tab' + (view === 'dt' ? ' on' : '') + '">Downtime</button>' +
       '<button type="button" data-a="xl">⬇ Excel</button>' +
+      '<button type="button" data-a="cp" title="ចម្លងសង្ខេបប្រចាំថ្ងៃ ដើម្បី paste ទៅក្រុម Telegram / Zalo">📋 ចម្លងសង្ខេប</button>' +
+      '<span style="font-size:.8rem;color:var(--ok,#157f5b)">' + E(note) + '</span>' +
       '<span style="font-size:.78rem;color:var(--mut)">' + (shipSt === 'ok' ? '🚚 Shipment ភ្ជាប់ (' + ships.length + ')' : shipSt === 'no' ? '🚚 Shipment មិនទាន់ភ្ជាប់' : shipSt === 'err' ? '🚚 Shipment: ទាញមិនបាន' : '🚚 កំពុងភ្ជាប់...') + '</span>' +
       '<input type="search" data-f="q" placeholder="ស្វែងរក Contract / Style / PO" value="' + E(q) + '">' +
       '</div>';
@@ -187,7 +193,7 @@
   const short = c => String(c || '').replace(/\s*[\u4e00-\u9fff]+\s*$/, '') || String(c || '');
 
   const dtMin = l => M.dt.filter(x => x.d === day && String(x.l) === String(l)).reduce((a, x) => a + n(x.m), 0);
-  function vLine(S) {
+  function lineAgg(S) {
     const m = new Map();
     S.forEach(x => lines(x.rp).forEach((v, l) => {
       if (!m.has(l)) m.set(l, { l, cut: 0, tcp: 0, sew: 0, iron: 0, pack: 0, items: [] });
@@ -197,6 +203,10 @@
     Object.keys(M.tg).forEach(l => { if (!m.has(l)) m.set(l, { l, cut: 0, tcp: 0, sew: 0, iron: 0, pack: 0, items: [] }); });
     M.dt.filter(x => x.d === day).forEach(x => { const l = String(x.l); if (!m.has(l)) m.set(l, { l, cut: 0, tcp: 0, sew: 0, iron: 0, pack: 0, items: [] }); });
     const L = [...m.values()].sort((a, b) => String(a.l).localeCompare(String(b.l), undefined, { numeric: true }));
+    return L;
+  }
+  function vLine(S) {
+    const L = lineAgg(S);
     if (!L.length) return '<div class="em">គ្មានទិន្នន័យសម្រាប់ថ្ងៃ ' + fdt(day) + '</div>';
     const body = L.map(o => {
       const tg = n(M.tg[o.l]), r = pc(o.sew, tg), dm = dtMin(o.l);
@@ -209,7 +219,59 @@
     const tot = p => L.reduce((s, o) => s + o[p], 0), tT = L.reduce((s, o) => s + n(M.tg[o.l]), 0);
     return '<div style="font-size:.8rem;color:var(--mut);margin-bottom:6px">វាយលេខគោលដៅ Sewing (ក្នុងមួយថ្ងៃ) ក្នុងប្រអប់ — រក្សាទុកដោយស្វ័យប្រវត្តិ ហើយប្រើសម្រាប់គ្រប់ថ្ងៃ</div>' +
       '<div class="wrap"><table style="min-width:860px"><thead><tr><th class="l">Line</th>' + ST.map(s => '<th>' + s[1] + '</th>').join('') + '<th>គោលដៅ Sew</th><th>% គោលដៅ</th><th>Downtime</th><th class="l">Contract / Style</th></tr></thead><tbody>' + body +
-      '</tbody><tfoot><tr><td class="l"><b>សរុប</b></td>' + ST.map(s => '<td><b>' + F(tot(s[0])) + '</b></td>').join('') + '<td><b>' + F(tT) + '</b></td><td><b>' + (tT ? pcs(pc(tot('sew'), tT)) : '–') + '</b></td><td><b>' + F(L.reduce((a, o) => a + dtMin(o.l), 0)) + ' នាទី</b></td><td></td></tr></tfoot></table></div>';
+      '</tbody><tfoot><tr><td class="l"><b>សរុប</b></td>' + ST.map(s => '<td><b>' + F(tot(s[0])) + '</b></td>').join('') + '<td><b>' + F(tT) + '</b></td><td><b>' + (tT ? pcs(pc(tot('sew'), tT)) : '–') + '</b></td><td><b>' + F(L.reduce((a, o) => a + dtMin(o.l), 0)) + ' នាទី</b></td><td></td></tr></tfoot></table></div>' +
+      '<h4>Sewing ១៤ ថ្ងៃ ធៀបគោលដៅសរុបតាម Line</h4><div style="overflow-x:auto">' + (() => { const ds = days14(); return barSvg(ds, ds.map(d => list.reduce((a, rp) => a + sum(rp, 'sew', e => e.d === d), 0)), 'var(--ac,#2563eb)', 'pcs', tT); })() + '</div>';
+  }
+
+  function days14() { const ds = []; for (let j = 13; j >= 0; j--) { const d = new Date((day || tod()) + 'T00:00:00'); d.setDate(d.getDate() - j); ds.push(ymd(d)); } return ds; }
+  function barSvg(ds, vs, color, unit, tgt) {
+    const mx = Math.max(1, tgt || 0, ...vs), H = 130, bw = 24, W = ds.length * 44 + 20, ty = tgt ? H - tgt / mx * H + 14 : 0;
+    return '<svg viewBox="0 0 ' + W + ' ' + (H + 34) + '" style="width:100%;max-width:700px;height:auto" role="img">' +
+      ds.map((d, j) => { const x = 10 + j * 44, h = vs[j] / mx * H; return '<rect x="' + x + '" y="' + (H - h + 14) + '" width="' + bw + '" height="' + h + '" rx="3" fill="' + color + '"><title>' + fdt(d) + ' · ' + F(vs[j]) + ' ' + unit + '</title></rect>' +
+        (vs[j] ? '<text x="' + (x + bw / 2) + '" y="' + (H - h + 10) + '" text-anchor="middle" font-size="10" fill="var(--tx,#000)">' + F(vs[j]) + '</text>' : '') +
+        '<text x="' + (x + bw / 2) + '" y="' + (H + 30) + '" text-anchor="middle" font-size="10" fill="var(--mut,#888)">' + d.slice(8) + '/' + d.slice(5, 7) + '</text>'; }).join('') +
+      (tgt ? '<line x1="0" x2="' + W + '" y1="' + ty + '" y2="' + ty + '" stroke="var(--ok,#157f5b)" stroke-dasharray="4 3"/><text x="' + (W - 2) + '" y="' + (ty - 3) + '" text-anchor="end" font-size="10" fill="var(--ok,#157f5b)">គោលដៅ ' + F(tgt) + '</text>' : '') + '</svg>';
+  }
+  const goBtn = id => ' data-a="goflow" data-id="' + E(id) + '" class="mr"';
+
+  function vAlert(S) {
+    const A = S.filter(x => x.al.length);
+    const LL = lineAgg(S).filter(o => n(M.tg[o.l]) && pc(o.sew, n(M.tg[o.l])) < 80);
+    const CC = S.filter(x => x.ctg && x.d.sew < x.ctg * 0.8);
+    const aH = A.length ? '<div class="wrap"><table style="min-width:520px"><thead><tr><th class="l">Contract / Style</th><th class="l">ការព្រមាន</th></tr></thead><tbody>' +
+      A.map(x => '<tr' + goBtn(x.rp.id) + '><td class="l"><b>' + E(x.rp.contract) + '</b> · ' + E(x.rp.style) + (x.po ? ' · PO ' + E(x.po) : '') + '</td><td class="l">' + x.al.map(a => '<div class="al">⚠ ' + E(a) + '</div>').join('') + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="em">✔ មិនមានការព្រមាន</div>';
+    const lH = LL.length ? '<div class="wrap"><table style="min-width:420px"><thead><tr><th class="l">Line</th><th>Sewing</th><th>គោលដៅ</th><th>%</th><th>Downtime</th></tr></thead><tbody>' +
+      LL.map(o => '<tr><td class="l"><b>' + E(o.l) + '</b></td><td>' + F(o.sew) + '</td><td>' + F(M.tg[o.l]) + '</td><td class="wp">' + pcs(pc(o.sew, n(M.tg[o.l]))) + '</td><td>' + (dtMin(o.l) ? F(dtMin(o.l)) + ' នាទី' : '–') + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="em">✔ គ្មាន Line ក្រោម 80% នៃគោលដៅ (ឬមិនទាន់កំណត់គោលដៅ)</div>';
+    const cH = CC.length ? '<div class="wrap"><table style="min-width:420px"><thead><tr><th class="l">Contract / Style</th><th>Sewing</th><th>គោលដៅ</th><th>%</th></tr></thead><tbody>' +
+      CC.map(x => '<tr' + goBtn(x.rp.id) + '><td class="l"><b>' + E(x.rp.contract) + '</b> · ' + E(x.rp.style) + '</td><td>' + F(x.d.sew) + '</td><td>' + F(x.ctg) + '</td><td class="wp">' + pcs(pc(x.d.sew, x.ctg)) + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="em">✔ គ្មាន Contract ក្រោម 80% នៃគោលដៅ (ឬមិនទាន់កំណត់គោលដៅ)</div>';
+    return '<h4 style="margin-top:0">ការព្រមាន Contract (' + A.length + ')</h4>' + aH + '<h4>Line ក្រោម 80% នៃគោលដៅ · ' + fdt(day) + '</h4>' + lH + '<h4>Contract ក្រោម 80% នៃគោលដៅ · ' + fdt(day) + '</h4>' + cH;
+  }
+
+  function vRej(S) {
+    const ds = days14(), vs = ds.map(d => list.reduce((a, rp) => a + sum(rp, 'rej', e => e.d === d), 0));
+    const R = S.filter(x => x.t.rej || x.t.sew).sort((a, b) => (b.rr || 0) - (a.rr || 0));
+    const tr = R.reduce((a, x) => a + x.t.rej, 0), ts = R.reduce((a, x) => a + x.t.sew, 0);
+    const body = R.map(x => '<tr' + goBtn(x.rp.id) + '><td class="l"><b>' + E(x.rp.contract) + '</b></td><td class="l">' + E(x.rp.style) + '</td><td>' + F(x.t.sew) + '</td><td>' + F(x.t.rej) + '</td><td' + (x.rr != null && x.rr > RJ ? ' class="bn"' : '') + '>' + (x.rr == null ? '–' : x.rr + '%') + '</td><td>' + F(x.d.rej) + '</td></tr>').join('');
+    return '<div class="sum"><div><b>' + F(tr) + '</b><span>Reject សរុប</span></div><div><b>' + pcs(pc(tr, ts)) + '</b><span>Reject / Sewing សរុប</span></div><div><b>' + F(vs[13]) + '</b><span>Reject ថ្ងៃ ' + fdt(day) + '</span></div></div>' +
+      '<h4 style="margin-top:0">Reject ១៤ ថ្ងៃ ដល់ ' + fdt(day) + '</h4>' + (vs.some(v => v) ? '<div style="overflow-x:auto">' + barSvg(ds, vs, 'var(--bad,#dc2626)', 'pcs') + '</div>' : '<div class="em">មិនទាន់មាន Reject ក្នុង ១៤ ថ្ងៃចុងក្រោយ</div>') +
+      '<h4>តាម Contract (តម្រៀប Reject % ខ្ពស់មុន · ព្រមាន > ' + RJ + '%)</h4>' +
+      (R.length ? '<div class="wrap"><table style="min-width:560px"><thead><tr><th class="l">Contract</th><th class="l">Style</th><th>Sewing</th><th>Reject</th><th>Reject %</th><th>Reject ថ្ងៃនេះ</th></tr></thead><tbody>' + body + '</tbody></table></div>' : '<div class="em">គ្មានទិន្នន័យ</div>');
+  }
+
+  function copySum(S) {
+    const tot = p => S.reduce((s, x) => s + x.d[p], 0), L = lineAgg(S), dm = M.dt.filter(x => x.d === day).reduce((a, x) => a + n(x.m), 0);
+    const t = ['📊 MES · ' + fdt(day), 'Cutting ' + F(tot('cut')) + ' · Sewing ' + F(tot('sew')) + ' · Ironing ' + F(tot('iron')) + ' · Packing ' + F(tot('pack')),
+      'WIP ' + F(S.reduce((s, x) => s + x.wipT, 0)) + ' · Reject ' + F(tot('rej')) + ' · Downtime ' + F(dm) + ' នាទី'];
+    const ln = L.filter(o => o.sew || n(M.tg[o.l])).map(o => 'Line ' + o.l + ': ' + F(o.sew) + (n(M.tg[o.l]) ? '/' + F(M.tg[o.l]) + ' (' + pcs(pc(o.sew, n(M.tg[o.l]))) + ')' : '') + (dtMin(o.l) ? ' · ឈប់ ' + dtMin(o.l) + 'នាទី' : ''));
+    if (ln.length) t.push('', 'Sewing តាម Line:', ...ln);
+    const A = S.filter(x => x.al.length);
+    if (A.length) t.push('', '⚠ ត្រូវពិនិត្យ ' + A.length + ':', ...A.slice(0, 8).map(x => '• ' + x.rp.contract + (x.rp.style ? '/' + x.rp.style : '') + ' — ' + x.al[0]));
+    const bn = S.filter(x => x.bn).slice(0, 5);
+    if (bn.length) t.push('', 'រាំងស្ទះ:', ...bn.map(x => '• ' + x.rp.contract + ' — ' + x.bn.lb + ' ' + F(x.bn.v)));
+    const txt = t.join('\n');
+    const ok = () => { note = '✔ បានចម្លង'; clearTimeout(noteT); noteT = setTimeout(() => { note = ''; if (dlg.open) draw(); }, 2200); draw(); };
+    const fb = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { alert(txt); } ta.remove(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, fb); else fb();
   }
 
   function dtChart() {
@@ -254,7 +316,8 @@
     calcPk();
     const S = list.map(stat).filter(x => !ql || (x.rp.contract + ' ' + x.rp.style + ' ' + x.rp.po).toLowerCase().includes(ql))
       .sort((a, b) => (b.al.length - a.al.length) || (b.wipT - a.wipT));
-    b.innerHTML = head() + cards(S) + '<div style="height:10px"></div>' + (view === 'line' ? vLine(S) : view === 'dt' ? vDown() : vFlow(S));
+    alN = S.filter(x => x.al.length).length;
+    b.innerHTML = head() + cards(S) + '<div style="height:10px"></div>' + (view === 'line' ? vLine(S) : view === 'dt' ? vDown() : view === 'al' ? vAlert(S) : view === 'rj' ? vRej(S) : vFlow(S));
     curS = S;
     b.scrollTop = keep;
     if (fq) { const i = b.querySelector('[data-f=q]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
@@ -274,6 +337,8 @@
       else if (a === 'today') { day = tod(); draw(); }
       else if (a === 'v') { view = t.dataset.v; draw(); }
       else if (a === 'xl') exportXl(curS);
+      else if (a === 'cp') copySum(curS);
+      else if (a === 'goflow') { view = 'flow'; sel = t.dataset.id; draw(); }
       else if (a === 'adddt') {
         const g = f => dlg.querySelector('[data-f=' + f + ']'), l = g('dl').value.trim(), m = n(g('dm').value), r = g('dr').value.trim();
         if (!l || m <= 0) { alert('សូមបញ្ចូល Line និងចំនួននាទី'); return; }
