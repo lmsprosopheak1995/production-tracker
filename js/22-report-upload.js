@@ -19,8 +19,15 @@
   function iso(v) {
     if (typeof v === 'number' && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
     if (v instanceof Date && !isNaN(v)) return ymd(v);
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(S(v));
-    return m ? m[0] : '';
+    const t = S(v), z = x => String(x).padStart(2, '0'), ok = (y, m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 2000 && y <= 2100;
+    let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+    if (m) return m[0];
+    /* កាលបរិច្ឆេទជាអក្សរ (Text) ក្នុង Excel: 2026/9/25 · 2026.9.25 · 25/9/2026 (ថ្ងៃមុន) */
+    m = /^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})(?!\d)/.exec(t);
+    if (m && ok(+m[1], +m[2], +m[3])) return m[1] + '-' + z(m[2]) + '-' + z(m[3]);
+    m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})(?!\d)/.exec(t);
+    if (m && ok(+m[3], +m[2], +m[1])) return m[3] + '-' + z(m[2]) + '-' + z(m[1]);
+    return '';
   }
 
   /* ---------- ស្គាល់ប្រភេទសន្លឹក ---------- */
