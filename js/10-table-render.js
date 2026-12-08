@@ -23,7 +23,7 @@ function openCk(){
  ck.showModal();
 }
 function setSt(i,v){if(v)rows[i].st=v;else delete rows[i].st;persist();render()}
-function clrHl(){if(!confirm("លុបសញ្ញា update ទាំងអស់? (ប្រវត្តិ Upload នៅតែរក្សាទុក)"))return;rows.forEach(r=>{delete r.hl;delete r.hlf;delete r.hlc});persist();render()}
+async function clrHl(){if(!await uiConfirm("លុបសញ្ញា update ទាំងអស់? (ប្រវត្តិ Upload នៅតែរក្សាទុក)"))return;rows.forEach(r=>{delete r.hl;delete r.hlf;delete r.hlc});persist();render()}
 function fitWrap(){
  document.querySelectorAll("#wrap,#dw>.wrap").forEach(w=>{
   if(!w.offsetParent)return;

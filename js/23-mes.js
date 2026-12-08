@@ -46,7 +46,7 @@
 
   let gq = '', gs = 'tcp', per = 'day', note = '', noteT = null, alN = 0, M = { tg: {}, ct: {}, dt: [] }, ships = [], shipSt = '', pk = {};
   function loadM() { try { const o = JSON.parse(localStorage.getItem('prod_mes') || 'null'); if (o && typeof o === 'object') M = { tg: o.tg && typeof o.tg === 'object' ? o.tg : {}, ct: o.ct && typeof o.ct === 'object' ? o.ct : {}, dt: Array.isArray(o.dt) ? o.dt : [] }; } catch (e) { M = { tg: {}, ct: {}, dt: [] }; } }
-  function saveM() { try { localStorage.setItem('prod_mes', JSON.stringify(M)); return true; } catch (e) { alert('រក្សាទុកមិនបាន (browser ពេញ)'); return false; } }
+  function saveM() { try { localStorage.setItem('prod_mes', JSON.stringify(M)); return true; } catch (e) { uiAlert('រក្សាទុកមិនបាន (browser ពេញ)'); return false; } }
   /* ---------- Shipment (អានតែប៉ុណ្ណោះ) ---------- */
   async function loadShip() {
     const c = window.cloudSupa;
@@ -318,7 +318,7 @@
     if (bn.length) t.push('', 'រាំងស្ទះ:', ...bn.map(x => '• ' + x.rp.contract + ' — ' + x.bn.lb + ' ' + F(x.bn.v)));
     const txt = t.join('\n');
     const ok = () => { note = '✔ បានចម្លង'; clearTimeout(noteT); noteT = setTimeout(() => { note = ''; if (dlg.open) draw(); }, 2200); draw(); };
-    const fb = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { alert(txt); } ta.remove(); };
+    const fb = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { uiAlert(txt); } ta.remove(); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, fb); else fb();
   }
 
@@ -348,8 +348,8 @@
   }
 
   function exportXl(S) {
-    if (typeof XLSX === 'undefined') { alert('មិនអាចផ្ទុក Excel library (ត្រូវការអ៊ីនធឺណិត)'); return; }
-    if (!S.length) { alert('គ្មានទិន្នន័យ'); return; }
+    if (typeof XLSX === 'undefined') { uiAlert('មិនអាចផ្ទុក Excel library (ត្រូវការអ៊ីនធឺណិត)'); return; }
+    if (!S.length) { uiAlert('គ្មានទិន្នន័យ'); return; }
     const H = ['Contract', 'Style', 'PO', 'Plan', ...ST.map(x => x[1]), 'Reject', 'Reject %', ...WP.map(w => 'WIP ' + w[2]), 'រាំងស្ទះ', 'Sew ថ្ងៃ ' + day, 'គោលដៅ/ថ្ងៃ', 'ETA Sew (ថ្ងៃ)', 'ដឹកហើយ (PO)', 'ត្រៀមដឹក'];
     const A = [H, ...S.map(x => [x.rp.contract, x.rp.style, x.rp.po, x.plan, ...ST.map(s => x.t[s[0]]), x.t.rej, x.rr == null ? '' : x.rr, ...x.wip.map(w => w.v), x.bn ? x.bn.lb : '', x.d.sew, x.ctg || '', x.eta == null ? '' : x.eta, x.sh ? x.sh.shipped : '', x.ready == null ? '' : x.ready])];
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(A), 'MES');
@@ -379,7 +379,7 @@
     dlg = document.createElement('dialog'); dlg.id = 'mesDlg';
     dlg.innerHTML = '<div class="ms-h"><span>🏭 MES · ត្រួតពិនិត្យលំហូរផលិតកម្ម</span><button type="button" data-a="close">បិទ</button></div><div class="ms-b"></div>';
     document.body.appendChild(dlg);
-    dlg.addEventListener('click', e => {
+    dlg.addEventListener('click', async e => {
       if (e.target.closest('input')) return;
       const t = e.target.closest('[data-a]'); if (!t) return;
       const a = t.dataset.a;
@@ -393,11 +393,11 @@
       else if (a === 'goflow') { view = 'flow'; sel = t.dataset.id; draw(); }
       else if (a === 'adddt') {
         const g = f => dlg.querySelector('[data-f=' + f + ']'), l = g('dl').value.trim(), m = n(g('dm').value), r = g('dr').value.trim();
-        if (!l || m <= 0) { alert('សូមបញ្ចូល Line និងចំនួននាទី'); return; }
+        if (!l || m <= 0) { uiAlert('សូមបញ្ចូល Line និងចំនួននាទី'); return; }
         M.dt.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d: day, l, m, r });
         if (saveM()) draw(); else M.dt.pop();
       }
-      else if (a === 'deldt') { if (!confirm('លុបកំណត់ត្រានេះ?')) return; M.dt = M.dt.filter(x => x.id !== t.dataset.id); saveM(); draw(); }
+      else if (a === 'deldt') { if (!await uiConfirm('លុបកំណត់ត្រានេះ?')) return; M.dt = M.dt.filter(x => x.id !== t.dataset.id); saveM(); draw(); }
       else if (a === 'sel') { sel = sel === t.dataset.id ? '' : t.dataset.id; draw(); }
     });
     dlg.addEventListener('input', e => { const f = e.target.dataset.f; if (f === 'q') { q = e.target.value; draw(); } else if (f === 'gq') { gq = e.target.value; draw(); } });

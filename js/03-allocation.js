@@ -42,14 +42,14 @@ function alUpd(){
  const X=N(((daily[dayD]||{})[alLine]||{}).s),diff=X-y;
  $("acs").innerHTML="ចំនួន ដេរ របស់ Line៖ <b>"+X.toLocaleString()+"</b> · ចែករួច៖ <b>"+y.toLocaleString()+"</b>"+(X?" · "+(diff===0?"✓ ត្រូវគ្នា":`<span style="color:var(--bad)">${diff>0?"នៅសល់ "+diff.toLocaleString():"លើស "+(-diff).toLocaleString()}</span>`):' · <span style="color:var(--mut)">(ចំនួន ដេរ របស់ Line នឹងត្រូវដាក់ស្វ័យប្រវត្តិ)</span>');
 }
-function alSave(){
+async function alSave(){
  const chg=[];let bad=false,neg=0,warn=0;
  alRows().forEach(i=>{const t=alTarget(i);if(Number.isNaN(t)){bad=true;return}const old=allocOf(i,dayD);if(t!==old)chg.push([i,t,old])});
  if(bad){msg("មានលេខមិនត្រឹមត្រូវ (ត្រូវជាលេខ ០ ឬធំជាង)",1);return}
  if(!chg.length){msg("គ្មានអ្វីត្រូវរក្សាទុកទេ",1);return}
  chg.forEach(([i,t,old])=>{const r=rows[i],ns=N(r.sew)+(t-old);if(ns<0)neg++;else if(r.cut!==""&&r.cut!=null&&ns>N(r.cut))warn++});
- if(neg&&!confirm("Sewing របស់ "+neg+" Contract តិចជាងចំនួនដែលត្រូវដក (ប្រហែលជាអ្នកបានកែ Sewing ដោយដៃរួចហើយ)។\nOK = កែតែកំណត់ត្រាចែក ហើយទុក Sewing ដដែល\nCancel = បោះបង់"))return;
- if(warn&&!confirm(warn+" Contract មាន Sewing លើស Cuttable (⚠)។ រក្សាទុកដែរឬទេ?"))return;
+ if(neg&&!await uiConfirm("Sewing របស់ "+neg+" Contract តិចជាងចំនួនដែលត្រូវដក (ប្រហែលជាអ្នកបានកែ Sewing ដោយដៃរួចហើយ)។\nយល់ព្រម = កែតែកំណត់ត្រាចែក ហើយទុក Sewing ដដែល\nបោះបង់ = បោះបង់"))return;
+ if(warn&&!await uiConfirm(warn+" Contract មាន Sewing លើស Cuttable (⚠)។ រក្សាទុកដែរឬទេ?"))return;
  setPrev();
  chg.forEach(([i,t,old])=>{const r=rows[i],ns=N(r.sew)+(t-old);if(ns>=0)r.sew=ns;const a=r.al=r.al||{};if(t>0)a[dayD]=t;else delete a[dayD];if(!Object.keys(a).length)delete r.al});
  const Y=lineAlloc(alLine,dayD),D=daily[dayD]=daily[dayD]||{},e=D[alLine]=D[alLine]||{};

@@ -2,19 +2,19 @@
 /* ---------- ប្រវត្តិចែក Sewing ក្នុងមួយ Contract ---------- */
 const alh=$("alh");let alHi=-1;
 function alHist(i){alHi=i;alhRender();alh.showModal()}
-function alhDaily(l,days){
+async function alhDaily(l,days){
  const t=days.filter(d=>N(((daily[d]||{})[l]||{}).s)>0&&lineAlloc(l,d)===0);
  if(!t.length)return;
- if(!confirm("លុបចំនួន ដេរ របស់ Line "+l+" ក្នុងកត់ត្រាប្រចាំថ្ងៃផងដែរ ("+t.map(fd).join(", ")+")?\nIE នៅដដែល · ផ្នែកនេះមិនអាចត្រឡប់វិញបានទេ"))return;
+ if(!await uiConfirm("លុបចំនួន ដេរ របស់ Line "+l+" ក្នុងកត់ត្រាប្រចាំថ្ងៃផងដែរ ("+t.map(fd).join(", ")+")?\nIE នៅដដែល · ផ្នែកនេះមិនអាចត្រឡប់វិញបានទេ"))return;
  t.forEach(d=>{const e=daily[d][l];delete e.s;if(!("i" in e))delete daily[d][l];if(!Object.keys(daily[d]).length)delete daily[d]});saveDaily()}
-function alhDel(d){const r=rows[alHi];if(!r||!r.al||!r.al[d])return;const a=N(r.al[d]);
- if(!confirm("លុបការចែក "+a.toLocaleString()+" នៃថ្ងៃ "+fd(d)+" ហើយដកចេញពី Sewing ("+N(r.sew).toLocaleString()+" → "+Math.max(0,N(r.sew)-a).toLocaleString()+")?"))return;
- setPrev();r.sew=Math.max(0,N(r.sew)-a);delete r.al[d];if(!Object.keys(r.al).length)delete r.al;persist();alhDaily(N(r.line),[d]);render();alhRender();msg("បានលុបការចែក"+UNDO())}
-function alhDelAll(){const r=rows[alHi];if(!r||!r.al)return;const dys=Object.keys(r.al),tot=Object.values(r.al).reduce((s,v)=>s+N(v),0),ns=Math.max(0,N(r.sew)-tot);
- if(!confirm("លុបការចែកទាំងអស់ ("+Object.keys(r.al).length+" ថ្ងៃ · សរុប "+tot.toLocaleString()+") ហើយដកចេញពី Sewing?\nSewing "+N(r.sew).toLocaleString()+" → "+ns.toLocaleString()+"\n(កត់ត្រាប្រចាំថ្ងៃរបស់ Line មិនត្រូវបានលុបទេ)"))return;
- setPrev();r.sew=ns;delete r.al;persist();alhDaily(N(r.line),dys);render();alhRender();msg("បានលុបការចែកទាំងអស់"+UNDO())}
-function alhFix(){const r=rows[alHi];if(!r)return;const tot=Object.values(r.al||{}).reduce((s,v)=>s+N(v),0);
- if(!confirm("កំណត់ Sewing ពី "+N(r.sew).toLocaleString()+" ទៅ "+tot.toLocaleString()+" (ស្មើផលបូកដែលបានចែក)?"))return;
+async function alhDel(d){const r=rows[alHi];if(!r||!r.al||!r.al[d])return;const a=N(r.al[d]);
+ if(!await uiConfirm("លុបការចែក "+a.toLocaleString()+" នៃថ្ងៃ "+fd(d)+" ហើយដកចេញពី Sewing ("+N(r.sew).toLocaleString()+" → "+Math.max(0,N(r.sew)-a).toLocaleString()+")?"))return;
+ setPrev();r.sew=Math.max(0,N(r.sew)-a);delete r.al[d];if(!Object.keys(r.al).length)delete r.al;persist();await alhDaily(N(r.line),[d]);render();alhRender();msg("បានលុបការចែក"+UNDO())}
+async function alhDelAll(){const r=rows[alHi];if(!r||!r.al)return;const dys=Object.keys(r.al),tot=Object.values(r.al).reduce((s,v)=>s+N(v),0),ns=Math.max(0,N(r.sew)-tot);
+ if(!await uiConfirm("លុបការចែកទាំងអស់ ("+Object.keys(r.al).length+" ថ្ងៃ · សរុប "+tot.toLocaleString()+") ហើយដកចេញពី Sewing?\nSewing "+N(r.sew).toLocaleString()+" → "+ns.toLocaleString()+"\n(កត់ត្រាប្រចាំថ្ងៃរបស់ Line មិនត្រូវបានលុបទេ)"))return;
+ setPrev();r.sew=ns;delete r.al;persist();await alhDaily(N(r.line),dys);render();alhRender();msg("បានលុបការចែកទាំងអស់"+UNDO())}
+async function alhFix(){const r=rows[alHi];if(!r)return;const tot=Object.values(r.al||{}).reduce((s,v)=>s+N(v),0);
+ if(!await uiConfirm("កំណត់ Sewing ពី "+N(r.sew).toLocaleString()+" ទៅ "+tot.toLocaleString()+" (ស្មើផលបូកដែលបានចែក)?"))return;
  setPrev();r.sew=tot;persist();render();alhRender();msg("បានកំណត់ Sewing = "+tot.toLocaleString()+UNDO())}
 function alhGo(d){alh.close();dayD=d;setTab("day")}
 function alhRender(){

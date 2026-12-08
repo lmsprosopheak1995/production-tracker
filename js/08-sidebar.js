@@ -136,16 +136,16 @@ function renderBulk(){
  requestAnimationFrame(fitWrap);
 }
 function snapPrev(){setPrev();snapHist()}
-function bulkSt(){
+async function bulkSt(){
  const ix=visIdx.filter(i=>sel.has(i));if(!ix.length)return;
  const v=$("bulk_st").value;
- if(!confirm("ប្តូរស្ថានភាព "+ix.length+" ជួរ ទៅជា "+(v?PL[v]:"ស្វ័យប្រវត្តិ")+"?"))return;
+ if(!await uiConfirm("ប្តូរស្ថានភាព "+ix.length+" ជួរ ទៅជា "+(v?PL[v]:"ស្វ័យប្រវត្តិ")+"?"))return;
  snapPrev();ix.forEach(i=>{if(v)rows[i].st=v;else delete rows[i].st});
  sel.clear();persist();render();msg("ប្តូរស្ថានភាព "+ix.length+" ជួរ"+UNDO());
 }
-function bulkDel(){
+async function bulkDel(){
  const ix=visIdx.filter(i=>sel.has(i));if(!ix.length)return;
- if(!confirm("លុប "+ix.length+" ជួរ?"))return;
+ if(!await uiConfirm("លុប "+ix.length+" ជួរ?"))return;
  snapPrev();const S=new Set(ix);rows=rows.filter((r,i)=>!S.has(i));
  sel.clear();persist();render();msg("លុប "+ix.length+" ជួរ"+UNDO());
 }

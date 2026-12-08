@@ -20,7 +20,7 @@ function setPrev(){
  }catch(e){
   prevOk=false;
   try{localStorage.removeItem("prod_prev");localStorage.removeItem("prod_prev_t");localStorage.removeItem("prod_prev_a")}catch(x){}
-  alert("⚠ មិនអាចរក្សាទុកចំណុចត្រឡប់បានទេ (ទំហំ browser ពេញ ឬត្រូវបានបិទ)។ ប៊ូតុង ត្រឡប់ នឹងមិនអាចប្រើបានសម្រាប់ការប្តូរនេះ។ សូមធ្វើ Backup ជាមុន។");
+  uiAlert("⚠ មិនអាចរក្សាទុកចំណុចត្រឡប់បានទេ (ទំហំ browser ពេញ ឬត្រូវបានបិទ)។ ប៊ូតុង ត្រឡប់ នឹងមិនអាចប្រើបានសម្រាប់ការប្តូរនេះ។ សូមធ្វើ Backup ជាមុន។");
  }
  return prevOk;
 }

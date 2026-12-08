@@ -143,17 +143,17 @@
 
   /* ---------- រក្សាទុក ---------- */
   function load() { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); list = Array.isArray(a) ? a : []; } catch (e) { list = []; } }
-  function save() {
+  async function save() {
     if (!cur) return;
     const i = list.findIndex(x => x.id === cur.id);
-    if (i >= 0 && !confirm('មានរបាយការណ៍ ' + cur.contract + ' / ' + cur.style + ' ក្នុងប្រព័ន្ធរួចហើយ។ ជំនួសដោយថ្មី?')) return;
+    if (i >= 0 && !await uiConfirm('មានរបាយការណ៍ ' + cur.contract + ' / ' + cur.style + ' ក្នុងប្រព័ន្ធរួចហើយ។ ជំនួសដោយថ្មី?')) return;
     const nl = list.slice(); if (i >= 0) nl[i] = cur; else nl.push(cur);
     try { localStorage.setItem(KEY, JSON.stringify(nl)); } catch (e) { say('រក្សាទុកមិនបាន (browser ពេញ) — សូមលុបរបាយការណ៍ចាស់ៗ', 1); return; }
     list = nl; saved = true; draw(); say('រក្សាទុករួច · ' + cur.contract + ' / ' + cur.style);
   }
-  function del() {
+  async function del() {
     if (!cur || !saved) return;
-    if (!confirm('លុបរបាយការណ៍ ' + cur.contract + ' / ' + cur.style + ' ចេញពីប្រព័ន្ធ? (ទិន្នន័យ Contract ក្នុងតារាងមិនប៉ះពាល់)')) return;
+    if (!await uiConfirm('លុបរបាយការណ៍ ' + cur.contract + ' / ' + cur.style + ' ចេញពីប្រព័ន្ធ? (ទិន្នន័យ Contract ក្នុងតារាងមិនប៉ះពាល់)')) return;
     const nl = list.filter(x => x.id !== cur.id);
     try { localStorage.setItem(KEY, JSON.stringify(nl)); } catch (e) { say('លុបមិនបាន', 1); return; }
     list = nl; cur = nl[0] || null; saved = !!cur; draw(); say('លុបរួច');
@@ -368,7 +368,7 @@
       '<button type="button" class="p" data-a="apply">Apply</button></div>' +
       '<div class="rp-hint" style="margin-top:6px">ជួរណាមាន Line ជាន់គ្នា ឬគ្មានទិន្នន័យ Line នោះក្នុង Excel នឹងត្រូវរំលង (មិនសរសេរជាន់ 0) · អាចចុច ↩ ត្រឡប់ ក្នុងទំព័រចម្បង</div>';
   }
-  function applyRows() {
+  async function applyRows() {
     if (!cur) return;
     const P = cmpPlan(cur), ch = [];
     if (!ap.sew && !ap.cut) { say('សូមជ្រើស Sewing ឬ Cuttable យ៉ាងហោចណាស់មួយ', 1); return; }
@@ -394,7 +394,7 @@
     if (over) t += '\n⚠ ' + over + ' ជួរ Sewing លើស Cuttable';
     const nsz = ch.filter(o => 'sz' in o).length;
     if (nsz) t += '\n📐 រក្សា Size ក្នុង ' + nsz + ' ជួរ';
-    if (!confirm(t)) return;
+    if (!await uiConfirm(t)) return;
     setPrev();
     ch.forEach(o => { const r = rows[o.i]; if ('sew' in o) r.sew = o.sew; if ('cut' in o) r.cut = o.cut; if ('sz' in o) r.sz = { ...(r.sz || {}), ...o.sz, at: tod() }; });
     persist(); render();

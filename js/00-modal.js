@@ -1,0 +1,60 @@
+/* 🪟 Modal ផ្ទាល់ខ្លួន ជំនួស confirm() / alert() របស់ browser
+   - uiConfirm(សារ, {title, ok, cancel, danger}) → Promise<boolean>  (ប្រើ: if(!await uiConfirm("...")) return;)
+   - uiAlert(សារ, {title, ok})                    → Promise<void>
+   - ស្ទីលតាម <dialog> ដែលមានស្រាប់ (ពណ៌ light/dark, .ft, button.p) · Esc / ចុចខាងក្រៅ = បោះបង់
+   - ត្រូវផ្ទុកមុនគេ (មុន 00-supabase.js) */
+(function () {
+  function css() {
+    if (document.getElementById('uiMdStyle')) return;
+    const s = document.createElement('style'); s.id = 'uiMdStyle';
+    s.textContent =
+      'dialog.ui-md{max-width:440px;width:92%;padding:0;overflow:hidden}' +
+      'dialog.ui-md .ui-h{display:flex;align-items:center;gap:10px;padding:16px 20px 4px;font-weight:700;font-size:1.02rem}' +
+      'dialog.ui-md .ui-i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:1.1rem;background:color-mix(in srgb,var(--ac,#1d6fd8) 16%,transparent)}' +
+      'dialog.ui-md.danger .ui-i{background:color-mix(in srgb,var(--bad,#c62828) 16%,transparent)}' +
+      'dialog.ui-md .ui-b{padding:8px 20px 4px;white-space:pre-wrap;word-break:break-word;line-height:1.65;font-size:.94rem;max-height:56vh;overflow:auto}' +
+      'dialog.ui-md .ft{margin:0;padding:12px 20px 16px;border-top:0}' +
+      'dialog.ui-md button{min-height:38px;min-width:92px;border-radius:9px}' +
+      'dialog.ui-md button.ui-danger{background:var(--bad,#c62828);border-color:var(--bad,#c62828);color:#fff}' +
+      'dialog.ui-md button:focus-visible{outline:2px solid var(--ac,#1d6fd8);outline-offset:2px}';
+    document.head.appendChild(s);
+  }
+  let seq = 0;
+  function open(msg, o, withCancel) {
+    css();
+    o = o || {};
+    const text = String(msg == null ? '' : msg);
+    const danger = o.danger != null ? !!o.danger : withCancel && /លុប|ចាកចេញ|ជំនួស/.test(text);
+    const id = 'uiMd' + (++seq);
+    const title = o.title || (withCancel ? (danger ? 'បញ្ជាក់ការលុប / ផ្លាស់ប្តូរ' : 'សូមបញ្ជាក់') : 'សេចក្តីជូនដំណឹង');
+    const icon = withCancel ? (danger ? '🗑' : '❓') : (/^\s*⚠/.test(text) ? '⚠' : 'ℹ');
+    const dlg = document.createElement('dialog');
+    dlg.className = 'ui-md' + (danger ? ' danger' : '');
+    dlg.setAttribute('role', withCancel ? 'alertdialog' : 'dialog');
+    dlg.setAttribute('aria-labelledby', id + 't');
+    dlg.setAttribute('aria-describedby', id + 'b');
+    const bx = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+    dlg.innerHTML = '<div class="ui-h"><span class="ui-i" aria-hidden="true">' + icon + '</span><span id="' + id + 't">' + bx(title) + '</span></div>' +
+      '<div class="ui-b" id="' + id + 'b">' + bx(text.replace(/^\s*⚠\s*/, (m) => (icon === '⚠' ? '' : m))) + '</div>' +
+      '<div class="ft">' + (withCancel ? '<button type="button" data-r="0">' + bx(o.cancel || 'បោះបង់') + '</button>' : '') +
+      '<button type="button" data-r="1" class="p' + (danger ? ' ui-danger' : '') + '">' + bx(o.ok || (withCancel ? 'យល់ព្រម' : 'យល់ហើយ')) + '</button></div>';
+    document.body.appendChild(dlg);
+    return new Promise(res => {
+      let done = false;
+      const fin = v => { if (done) return; done = true; try { dlg.close(); } catch (e) { } dlg.remove(); res(v); };
+      dlg.addEventListener('click', e => {
+        const b = e.target.closest && e.target.closest('button[data-r]');
+        if (b) fin(b.dataset.r === '1');
+        else if (e.target === dlg) fin(false);
+      });
+      dlg.addEventListener('cancel', e => { e.preventDefault(); fin(false); });
+      dlg.addEventListener('close', () => fin(false));
+      dlg.showModal();
+      /* ការលុប: focus លើ «បោះបង់» ដើម្បីការពារចុចខុស */
+      const f = dlg.querySelector(danger && withCancel ? 'button[data-r="0"]' : 'button[data-r="1"]');
+      if (f) f.focus();
+    });
+  }
+  window.uiConfirm = (msg, o) => open(msg, o, true);
+  window.uiAlert = (msg, o) => open(msg, o, false).then(() => undefined);
+})();

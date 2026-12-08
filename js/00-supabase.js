@@ -193,7 +193,7 @@
     };
 
     $('csOut').onclick = async () => {
-      if (!confirm('ចាកចេញពីគណនី?')) return;
+      if (!await uiConfirm('ចាកចេញពីគណនី?')) return;
       try { await push(); } catch (e) {}
       await supa.auth.signOut();
       location.reload();

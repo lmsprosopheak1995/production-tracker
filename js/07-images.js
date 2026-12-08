@@ -91,7 +91,7 @@ function imgDrop(ev){
 }
 async function imgRemove(i){
  const k=imgKeys()[i];if(!k)return;
- if(!confirm("លុបរូបនេះ?"))return;
+ if(!await uiConfirm("លុបរូបនេះ?"))return;
  await imgDel(k);render();imgDraw();msg("បានលុបរូប "+k);
 }
 function imgExport(){

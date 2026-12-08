@@ -206,13 +206,13 @@ function dpvRender(){
 }
 function dpvOn(i,on){dayBlk[i].on=on;dpvRender()}
 function dpvDate(i,v){const x=dayBlk[i];x.date=/^\d{4}-\d{2}-\d{2}$/.test(v)?v:"";x.on=!!x.date;dpvRender()}
-function dayUpApply(){
+async function dayUpApply(){
  const on=dayBlk.filter(x=>x.on&&x.date);
  if(!on.length){msg("មិនបានជ្រើសប្លុកណាមួយទេ",1);return}
  const cnt={};on.forEach(x=>{cnt[x.date]=(cnt[x.date]||0)+1});
  if(Object.values(cnt).some(n=>n>1)){msg("មានប្លុកថ្ងៃដូចគ្នា សូមប្តូរថ្ងៃ ឬដោះមួយ",1);return}
  let ch=0;on.forEach(x=>{ch+=dayDiff(x).ch});
- if(ch&&!confirm("ជំនួស "+ch+" លេខដែលមានស្រាប់ក្នុងកត់ត្រាប្រចាំថ្ងៃ។ បន្តឬទេ?"))return;
+ if(ch&&!await uiConfirm("ជំនួស "+ch+" លេខដែលមានស្រាប់ក្នុងកត់ត្រាប្រចាំថ្ងៃ។ បន្តឬទេ?"))return;
  try{localStorage.setItem("prod_daily_prev",JSON.stringify(daily))}catch(e){}
  on.forEach(x=>{
   const D=daily[x.date]=daily[x.date]||{};
@@ -222,10 +222,10 @@ function dayUpApply(){
  saveDaily();dayD=on.map(x=>x.date).sort()[0];dpv.close();render();
  msg("នាំចូលកត់ត្រាប្រចាំថ្ងៃ "+on.length+" ថ្ងៃ"+(ch?" · ជំនួស "+ch+" លេខ":"")+" · ចុច ↩ ត្រឡប់ Upload បើចាំបាច់");
 }
-function dayUndoUp(){
+async function dayUndoUp(){
  let p=null;try{p=JSON.parse(ls("prod_daily_prev")||"null")}catch(e){}
  if(!p||typeof p!=="object"||Array.isArray(p)){msg("មិនមានអ្វីត្រូវត្រឡប់ទេ",1);return}
- if(!confirm("ត្រឡប់កត់ត្រាប្រចាំថ្ងៃទៅមុន Upload ចុងក្រោយ? (ទិន្នន័យដែលបានវាយក្រោយ Upload នឹងបាត់ · ចុចម្តងទៀតដើម្បីយកមកវិញ)"))return;
+ if(!await uiConfirm("ត្រឡប់កត់ត្រាប្រចាំថ្ងៃទៅមុន Upload ចុងក្រោយ? (ទិន្នន័យដែលបានវាយក្រោយ Upload នឹងបាត់ · ចុចម្តងទៀតដើម្បីយកមកវិញ)"))return;
  const cur=JSON.stringify(daily);
  daily=cleanDaily(p);saveDaily();
  try{localStorage.setItem("prod_daily_prev",cur)}catch(e){}

@@ -20,7 +20,7 @@ function prtHtml(d,groups){
 }
 function printReport(groups,d){
  groups=groups.filter(g=>g.ix.some(i=>stat(rows[i])!=="end"));
- if(!groups.length){alert("មិនមានជួរដែលមិនទាន់បញ្ចប់សម្រាប់ Print");return}
+ if(!groups.length){uiAlert("មិនមានជួរដែលមិនទាន់បញ្ចប់សម្រាប់ Print");return}
  $("prt").innerHTML=prtHtml(d||tod(),groups);
  document.body.classList.add("printing");
  const done=()=>{document.body.classList.remove("printing");removeEventListener("afterprint",done)};

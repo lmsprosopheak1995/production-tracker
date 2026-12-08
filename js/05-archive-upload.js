@@ -38,12 +38,12 @@ function arRender(){
  const sec2=am.length?`<table style="min-width:0"><thead><tr><th>ខែ</th><th>ជួរ</th><th>Input QTY</th><th>Cuttable</th><th>Sewing</th><th></th></tr></thead><tbody>${am.map(m=>{const a=arch[m],sm=k=>a.reduce((x,r)=>x+N(r[k]),0);return `<tr><td>${esc(monLbl(m))}</td><td>${a.length}</td><td>${sm("inq").toLocaleString()}</td><td>${sm("cut").toLocaleString()}</td><td>${sm("sew").toLocaleString()}</td><td style="white-space:nowrap"><button type="button" onclick="arView='${m}';arRender()">មើល</button> <button type="button" onclick="arBack('${m}')">ស្តារ</button> <button type="button" onclick="arDel('${m}')" title="លុប">🗑</button></td></tr>`}).join("")}</tbody></table>`:'<div style="color:var(--mut)">មិនទាន់មាន Archive</div>';
  b.innerHTML=`<div style="font-weight:600;margin:0 0 6px">១. ជ្រើសខែដើម្បី Archive</div>${sec1}<div style="font-weight:600;margin:16px 0 6px">២. ក្នុង Archive</div>${sec2}<div style="font-size:.78rem;color:var(--mut);margin-top:10px">ខែ = ខែនៃ Upload ចុងក្រោយដែលមាន Contract នោះ (ជួរ "ថ្ងៃ")។ Archive រក្សាក្នុង Backup ហើយ ត្រឡប់ អាចយកមកវិញ។</div>`;
 }
-function arDo(){
+async function arDo(){
  const ms=[...document.querySelectorAll("#arb .arm")].filter(x=>x.checked).map(x=>x.value),oe=$("ar_e").checked;
  if(!ms.length){msg("សូមជ្រើសខែមុន",1);return}
  const n=rows.filter(r=>ms.includes(rowMonth(r)||"-")&&(!oe||stat(r)==="end")).length;
  if(!n){msg("គ្មានជួរត្រូវ Archive ទេ",1);return}
- if(!confirm("Archive "+n+" ជួរ ពីខែ "+ms.map(monLbl).join(", ")+"?"))return;
+ if(!await uiConfirm("Archive "+n+" ជួរ ពីខែ "+ms.map(monLbl).join(", ")+"?"))return;
  arRun(ms,oe);
 }
 function arRun(months,onlyEnd){
@@ -58,9 +58,9 @@ function arRun(months,onlyEnd){
  msg("បាន Archive "+move.length+" ជួរ"+UNDO());
  return move.length;
 }
-function arBack(m){
+async function arBack(m){
  const a=arch[m];if(!a||!a.length)return;
- if(!confirm("ស្តារ "+a.length+" ជួរ ("+monLbl(m)+") ត្រឡប់ទៅតារាងចម្បងវិញ?"))return;
+ if(!await uiConfirm("ស្តារ "+a.length+" ជួរ ("+monLbl(m)+") ត្រឡប់ទៅតារាងចម្បងវិញ?"))return;
  const have=new Set(keys(rows)),ks=keys(a),back=[],skip=[];
  a.forEach((r,i)=>(have.has(ks[i])?skip:back).push(r));
  setPrev();rows=rows.concat(back);
@@ -68,8 +68,8 @@ function arBack(m){
  saveArch();persist();render();arRender();
  msg("បានស្តារ "+back.length+" ជួរ"+(skip.length?" · រំលង "+skip.length+" ស្ទួន (នៅ Archive)":"")+UNDO());
 }
-function arDel(m){
+async function arDel(m){
  const a=arch[m];if(!a)return;
- if(!confirm("លុប Archive "+monLbl(m)+" ("+a.length+" ជួរ) ជាអចិន្ត្រៃយ៍? (ត្រឡប់ អាចយកមកវិញតែមួយជំហាន)"))return;
+ if(!await uiConfirm("លុប Archive "+monLbl(m)+" ("+a.length+" ជួរ) ជាអចិន្ត្រៃយ៍? (ត្រឡប់ អាចយកមកវិញតែមួយជំហាន)"))return;
  setPrev();delete arch[m];saveArch();arRender();msg("បានលុប Archive "+monLbl(m)+UNDO());
 }

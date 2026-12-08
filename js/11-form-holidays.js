@@ -10,7 +10,7 @@ function openF(i=-1){
 function save(){
  const r={};for(const k in F)r[k]=$(F[k]).value;
  r.ut=r.ut.trim();r.style=r.style.trim();r.po=r.po.trim();
- if(!N(r.line)||!r.ut){alert("សូមបញ្ចូល Line និង Contract No");return}
+ if(!N(r.line)||!r.ut){uiAlert("សូមបញ្ចូល Line និង Contract No");return}
  r.line=N(r.line);
  ["plan","inq","daily"].forEach(k=>r[k]=Math.max(0,N(r[k])));
  ["cut","sew"].forEach(k=>r[k]=r[k]===""?"":Math.max(0,N(r[k])));
@@ -25,7 +25,7 @@ function save(){
  }else{r.remManual=r.rem!=="";rows.push(r)}
  persist();dg.close();render();
 }
-function del(i){if(confirm("លុបកំណត់ត្រានេះ?")){setPrev();snapHist();rows.splice(i,1);sel.clear();persist();render();msg("លុបរួច"+UNDO())}}
+async function del(i){if(await uiConfirm("លុបកំណត់ត្រានេះ?")){setPrev();snapHist();rows.splice(i,1);sel.clear();persist();render();msg("លុបរួច"+UNDO())}}
 function saveHist(){try{localStorage.setItem("prod_hist",JSON.stringify(hist))}catch(e){msg("រក្សាទុកប្រវត្តិ Upload មិនបាន",1)}}
 function snapHist(){try{localStorage.setItem("prod_hist_prev",JSON.stringify(hist))}catch(e){}}
 function saveHol(){try{localStorage.setItem("prod_hol",JSON.stringify(hol))}catch(e){msg("រក្សាទុកថ្ងៃឈប់មិនបាន",1)}}
@@ -35,7 +35,7 @@ function showH(){
 }
 function addHol(){
  const a=$("h_d").value,b=$("h_e").value||a,n=$("h_n").value.trim();
- if(!a||b<a){alert("សូមជ្រើសថ្ងៃឱ្យត្រឹមត្រូវ");return}
+ if(!a||b<a){uiAlert("សូមជ្រើសថ្ងៃឱ្យត្រឹមត្រូវ");return}
  const d=new Date(a+"T00:00:00");
  for(let c=0;ymd(d)<=b&&c<60;c++,d.setDate(d.getDate()+1)){const k=ymd(d);if(!hol.some(h=>h.d===k))hol.push({d:k,n})}
  saveHol();$("h_d").value=$("h_e").value=$("h_n").value="";showH();render();

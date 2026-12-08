@@ -91,9 +91,9 @@ function dayKey(ev){
 }
 function dayGo(v){if(!DRE.test(String(v||"")))return;dayD=v;render()}
 function dayStep(n){const d=new Date(dayD+"T00:00:00");d.setDate(d.getDate()+n);dayD=ymd(d);render()}
-function dayClear(){
+async function dayClear(){
  const t=dayTot(dayD);
  if(!daily[dayD]){msg("ថ្ងៃនេះគ្មានទិន្នន័យទេ",1);return}
- const na=alAll();if(!confirm("លុបទិន្នន័យថ្ងៃ "+fd(dayD)+" (IE "+t.i.toLocaleString()+" · ដេរ "+t.s.toLocaleString()+")? មិនអាចត្រឡប់វិញបានទេ។"+(na?"\n\n⚠ ការចែកទៅ Contract "+na.toLocaleString()+" និង Sewing ក្នុងតារាងមិនត្រូវបានលុបទេ។ ដើម្បីលុប សូមចុច 🧾 ក្នុង Contract នីមួយៗ ហើយចុច លុប នៅថ្ងៃនេះ។":"")))return;
+ const na=alAll();if(!await uiConfirm("លុបទិន្នន័យថ្ងៃ "+fd(dayD)+" (IE "+t.i.toLocaleString()+" · ដេរ "+t.s.toLocaleString()+")? មិនអាចត្រឡប់វិញបានទេ។"+(na?"\n\n⚠ ការចែកទៅ Contract "+na.toLocaleString()+" និង Sewing ក្នុងតារាងមិនត្រូវបានលុបទេ។ ដើម្បីលុប សូមចុច 🧾 ក្នុង Contract នីមួយៗ ហើយចុច លុប នៅថ្ងៃនេះ។":"")))return;
  delete daily[dayD];saveDaily();render();msg("បានលុបទិន្នន័យថ្ងៃ "+fd(dayD));
 }

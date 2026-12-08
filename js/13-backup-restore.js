@@ -42,13 +42,13 @@ function cleanHist(a){
 function restore(f){
  if(!f)return;
  const rd=new FileReader();
- rd.onload=e=>{
+ rd.onload=async e=>{
   try{
    const j=JSON.parse(e.target.result),raw=Array.isArray(j)?j:(j&&j.rows);
    if(!Array.isArray(raw))throw new Error("ទម្រង់ file មិនត្រឹមត្រូវ");
    const a=raw.map(cleanRow).filter(Boolean),bad=raw.length-a.length;
    if(!a.length)throw new Error("គ្មានជួរត្រឹមត្រូវក្នុង file នេះ");
-   if(!confirm("Restore "+a.length+" ជួរ?"+(bad?" (រំលង "+bad+" ជួរមិនត្រឹមត្រូវ)":"")+" ទិន្នន័យបច្ចុប្បន្ន ("+rows.length+" ជួរ) នឹងត្រូវជំនួស (ប៊ូតុង ត្រឡប់ អាចយកមកវិញ)។"+(!Array.isArray(j)&&j&&j.daily?"\nកត់ត្រាប្រចាំថ្ងៃ៖ ថ្ងៃដែលមានក្នុង file នឹងជំនួសថ្ងៃដូចគ្នា ថ្ងៃផ្សេងទៀតនៅដដែល (ត្រឡប់ មិនប៉ះពាល់)។":"")+(!Array.isArray(j)&&j&&j.arch?"\nArchive៖ នឹងត្រូវជំនួសផងដែរ (ត្រឡប់ អាចយកមកវិញ)។":"")))return;
+   if(!await uiConfirm("Restore "+a.length+" ជួរ?"+(bad?" (រំលង "+bad+" ជួរមិនត្រឹមត្រូវ)":"")+" ទិន្នន័យបច្ចុប្បន្ន ("+rows.length+" ជួរ) នឹងត្រូវជំនួស (ប៊ូតុង ត្រឡប់ អាចយកមកវិញ)។"+(!Array.isArray(j)&&j&&j.daily?"\nកត់ត្រាប្រចាំថ្ងៃ៖ ថ្ងៃដែលមានក្នុង file នឹងជំនួសថ្ងៃដូចគ្នា ថ្ងៃផ្សេងទៀតនៅដដែល (ត្រឡប់ មិនប៉ះពាល់)។":"")+(!Array.isArray(j)&&j&&j.arch?"\nArchive៖ នឹងត្រូវជំនួសផងដែរ (ត្រឡប់ អាចយកមកវិញ)។":"")))return;
    setPrev();
    snapHist();sel.clear();rows=a;
    if(!Array.isArray(j)){
@@ -63,12 +63,12 @@ function restore(f){
  };
  rd.readAsText(f);
 }
-function undo(){
+async function undo(){
  let p=null;try{p=JSON.parse(ls("prod_prev")||"null")}catch(e){}
  if(!Array.isArray(p)){msg("មិនមានអ្វីត្រូវត្រឡប់ទេ",1);return}
  let pa=null;try{pa=JSON.parse(ls("prod_prev_a")||"null")}catch(e){}
  const t=ls("prod_prev_t")||"មិនស្គាល់ម៉ោង";
- if(!confirm("ត្រឡប់ទៅទិន្នន័យដែលបានរក្សាទុកនៅ "+t+" ?\n\nឥឡូវ៖ "+rows.length+" ជួរ\nត្រឡប់ទៅ៖ "+p.length+" ជួរ\n\nអ្វីៗដែលបានបញ្ចូល ឬកែក្រោយម៉ោងនោះ នឹងបាត់ (ចុច ត្រឡប់ ម្តងទៀត ដើម្បីយកមកវិញ)។"))return;
+ if(!await uiConfirm("ត្រឡប់ទៅទិន្នន័យដែលបានរក្សាទុកនៅ "+t+" ?\n\nឥឡូវ៖ "+rows.length+" ជួរ\nត្រឡប់ទៅ៖ "+p.length+" ជួរ\n\nអ្វីៗដែលបានបញ្ចូល ឬកែក្រោយម៉ោងនោះ នឹងបាត់ (ចុច ត្រឡប់ ម្តងទៀត ដើម្បីយកមកវិញ)។"))return;
  setPrev();
  try{const hp=ls("prod_hist_prev");snapHist();if(hp){hist=JSON.parse(hp);saveHist()}}catch(e){}
  sel.clear();rows=p;if(pa&&typeof pa==="object"&&!Array.isArray(pa)){arch=cleanArch(pa);saveArch()}persist();render();msg("បានត្រឡប់ "+p.length+" ជួរ");

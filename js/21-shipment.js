@@ -170,7 +170,7 @@
     const o = aggregate().find(x => x.po === po);
     if (o && o.plan) {
       const other = ships.filter(s => s.po_no === po && s.id !== editId && s.status !== 'planned').reduce((a, s) => a + n(s.qty), 0);
-      if (V('sf_st').value !== 'planned' && other + qty > o.plan && !confirm('ចំនួនដឹកសរុប (' + fmt(other + qty) + ') លើសពី Order Plan (' + fmt(o.plan) + ')។ បន្តរក្សាទុក?')) return;
+      if (V('sf_st').value !== 'planned' && other + qty > o.plan && !await uiConfirm('ចំនួនដឹកសរុប (' + fmt(other + qty) + ') លើសពី Order Plan (' + fmt(o.plan) + ')។ បន្តរក្សាទុក?')) return;
     }
     const rec = { shipment_no: no, po_no: po, ship_date: V('sf_date').value || today(), qty, cartons: V('sf_ct').value === '' ? null : n(V('sf_ct').value), invoice_no: V('sf_inv').value.trim() || null, container_no: V('sf_cn').value.trim() || null, transport: V('sf_tr').value || null, destination: V('sf_dest').value.trim() || null, status: V('sf_st').value, remark: V('sf_rm').value.trim() || null };
     const b = V('sfS'); b.disabled = true;
@@ -181,7 +181,7 @@
   }
 
   async function del(id) {
-    const s = ships.find(x => x.id === id); if (!s || !confirm('លុប Shipment ' + s.shipment_no + '?')) return;
+    const s = ships.find(x => x.id === id); if (!s || !await uiConfirm('លុប Shipment ' + s.shipment_no + '?')) return;
     const { error } = await db().from(T).delete().eq('id', id);
     if (error) { say('លុបមិនបាន៖ ' + error.message, 1); return; }
     await load(); draw(); say('✔ បានលុប');
