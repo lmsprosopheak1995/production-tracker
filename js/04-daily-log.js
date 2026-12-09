@@ -46,7 +46,7 @@ function renderDaily(){
  const D=daily[dayD]||{},ln=dayLines(),dt=new Date(dayD+"T00:00:00");
  const wd=["អាទិត្យ","ច័ន្ទ","អង្គារ","ពុធ","ព្រហស្បតិ៍","សុក្រ","សៅរ៍"][dt.getDay()];
  const inp=(l,c,v)=>`<input class="din" type="number" inputmode="numeric" min="0" step="1" data-l="${l}" data-c="${c}" value="${v??""}" placeholder="–" oninput="dayIn(this)" onkeydown="dayKey(event)" onwheel="this.blur()">`;
- const body=ln.map(l=>{const e=D[l]||{};return `<tr><td class="dl">${l}</td><td>${inp(l,"i",e.i)}</td><td>${inp(l,"s",e.s)}</td><td id="db_${l}">${dayBal(e)}</td><td id="da_${l}">${alCell(l)}</td></tr>`}).join("");
+ const body=ln.map(l=>{const e=D[l]||{};return `<tr><td class="dl">${l}</td><td>${inp(l,"i",e.i)}</td><td>${inp(l,"s",e.s)}</td><td id="db_${l}">${dayBal(e)}</td><td hidden id="da_${l}">${alCell(l)}</td></tr>`}).join("");
  $("dw").innerHTML=`<div class="dsticky" id="dsticky"><div class="bar" style="margin-bottom:6px;flex-wrap:wrap"><b style="font-size:1rem">📋 កត់ត្រាប្រចាំថ្ងៃ</b>
 <button onclick="dayStep(-1)" title="ថ្ងៃមុន">◀</button>
 <input type="date" id="day_d" value="${dayD}" onchange="dayGo(this.value)">
@@ -62,8 +62,8 @@ function renderDaily(){
 <button onclick="document.getElementById('day_f').click()" title="Upload Excel កត់ត្រាប្រចាំថ្ងៃ">⬆ Upload</button>
 <input type="file" id="day_f" accept=".xlsx,.xls" hidden onchange="dayUp(this.files[0]);this.value=''">${ls("prod_daily_prev")?`<button onclick="dayUndoUp()" title="ត្រឡប់ Upload ចុងក្រោយ">↩ ត្រឡប់ Upload</button>`:""}</div>
 <div class="dcards">${dayCards()}</div></div>
-<div class="dhint">IE = ចំនួនផ្ទៀងផ្ទាត់ជាមួយ Line · Balance = ដេរ − IE · 📑 ចែកចំនួន ដេរ ទៅ Contract ដើម្បីបន្ថែមចូល Sewing ក្នុងតារាងចម្បង · រក្សាទុកដោយស្វ័យប្រវត្តិ</div>
-<div class="dgrid"><div class="wrap dbox"><table class="dt"><thead><tr><th>Line</th><th>ចំនួន IE</th><th>ចំនួន ដេរ</th><th>Balance</th><th>Contract</th></tr></thead><tbody>${body}</tbody></table></div>
+<div class="dhint">IE = ចំនួនផ្ទៀងផ្ទាត់ជាមួយ Line · Balance = ដេរ − IE · រក្សាទុកដោយស្វ័យប្រវត្តិ</div>
+<div class="dgrid"><div class="wrap dbox"><table class="dt"><thead><tr><th>Line</th><th>ចំនួន IE</th><th>ចំនួន ដេរ</th><th>Balance</th><th hidden>Contract</th></tr></thead><tbody>${body}</tbody></table></div>
 <div><div class="dh">ប្រវត្តិប្រចាំថ្ងៃ <span style="color:var(--mut);font-weight:400">(ចុចដើម្បីបើក)</span></div><div id="dhist" class="wrap dbox">${dayHistHtml()}</div></div></div>`;
  dayPin();
  if(typeof requestAnimationFrame==="function")requestAnimationFrame(dayPin);
