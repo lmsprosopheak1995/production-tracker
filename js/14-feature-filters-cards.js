@@ -41,14 +41,14 @@ function xFilters(){
  +".xi-r.open{display:block}";
  document.head.appendChild(s);
 })();
-function xInfo(r,k){
+function xInfo(r,k,rb){
  const has=v=>v!==""&&v!=null,
-  tile=(t,v,d,c)=>`<div${c?` class="${c}"`:""}><span>${t}</span><b>${v}</b>${d==null?"":`<small class="${dcl(d)}">${df(d)}</small>`}</div>`,
+  tile=(t,v,d,c,ti)=>`<div${c?` class="${c}"`:""}${ti?` title="${esc(ti)}"`:""}><span>${t}</span><b>${v}</b>${d==null?"":`<small class="${dcl(d)}">${df(d)}</small>`}</div>`,
   kv=(t,v)=>`<div><span>${t}</span><b>${v}</b></div>`;
  return `<div class="xi"><div class="xi-k">`
   +tile("Order Plan",N(r.plan).toLocaleString(),null,"x-led")
-  +tile("Cuttable",has(r.cut)?N(r.cut).toLocaleString():"–",k.dc,"x-led x-l2")
-  +tile("Sewing",has(r.sew)?N(r.sew).toLocaleString():"–",k.ds,"x-led x-l3")
+  +(rb?tile("Cuttable",N(rb.tcp).toLocaleString(),rb.pT?rb.tcp-rb.pT:null,"x-led x-l2","ពី Daily Report (Take Cutting Piece) · "+rb.tag):tile("Cuttable",has(r.cut)?N(r.cut).toLocaleString():"–",k.dc,"x-led x-l2"))
+  +(rb&&rb.hasS?tile("Sewing",N(rb.sew).toLocaleString(),rb.pS?rb.sew-rb.pS:null,"x-led x-l3","ពី Daily Report (Sewing) · "+rb.tag):tile("Sewing",has(r.sew)?N(r.sew).toLocaleString():"–",k.ds,"x-led x-l3"))
   +`</div><div class="xi-g">`
   +kv("Date",fd(r.date)||"–")+kv("OnLine",fd(r.on)||"–")
   +kv("Daily Output",N(r.daily).toLocaleString())+kv("Prod. days",k.days||"–")
@@ -154,5 +154,5 @@ async function rptLink(i){
 function xCard(i,r,k,lv,st){
  const key=imgKey(r.style),L=N(r.line),src=key?(imgUrl.get(imgRow(key,L))||imgSlots(key).map(q=>imgUrl.get(q))[0]):"",cl=v=>Math.min(100,Math.max(0,v||0));
  const bar=(t,v,tt)=>`<div class="x-bar"${tt?` title="${esc(tt)}"`:""}><span>${t}</span><div><i style="width:${cl(v)}%"></i></div><b>${pf(v)}</b></div>`,rb=rptFor(rptOf(r),r);
- return `<div class="x-cd${r.tag?" t-"+r.tag:""}"><div class="x-ci"${key?` onclick="imgView(${imgId(key)},${L})"`:""}>${src?`<img src="${src}" alt="">`:"📷"}</div><div class="x-cb"><div class="x-h"><span class="lk" onclick="openOv('line',${i})">Line ${esc(r.line)}</span><span class="pill ${st}">${PL[st]}</span>${r.hl?`<span class="pill run">${r.hl==="new"?"🆕":"✎"}</span>`:""}</div><div class="x-t">${esc(r.style)}</div><div class="x-s">${esc(r.ut)}${r.po?" · PO "+esc(r.po):""}</div>${rb?rptBars(rb,bar,k):bar("Cut",k.pc)+bar("Sew",k.ps)}${rb?rptCols(rb,i):rptLinkBtn(i,st)}${xInfo(r,k)}<div class="x-f"><span class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</span><span>Input ${N(r.inq).toLocaleString()}</span></div><div class="x-a"><button type="button" class="x-tg" onclick="tagRow(${i})">${r.tag?`<i class="dot d-${r.tag}" style="margin:0"></i>`:"○"}</button><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button><button type="button" onclick="rptSize(${i})" title="Size ពី Daily Report">📐</button><button type="button" onclick="openF(${i})">✎</button><button type="button" onclick="del(${i})">🗑</button></div></div></div>`;
+ return `<div class="x-cd${r.tag?" t-"+r.tag:""}"><div class="x-ci"${key?` onclick="imgView(${imgId(key)},${L})"`:""}>${src?`<img src="${src}" alt="">`:"📷"}</div><div class="x-cb"><div class="x-h"><span class="lk" onclick="openOv('line',${i})">Line ${esc(r.line)}</span><span class="pill ${st}">${PL[st]}</span>${r.hl?`<span class="pill run">${r.hl==="new"?"🆕":"✎"}</span>`:""}</div><div class="x-t">${esc(r.style)}</div><div class="x-s">${esc(r.ut)}${r.po?" · PO "+esc(r.po):""}</div>${rb?rptBars(rb,bar,k):bar("Cut",k.pc)+bar("Sew",k.ps)}${rb?rptCols(rb,i):rptLinkBtn(i,st)}${xInfo(r,k,rb)}<div class="x-f"><span class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</span><span>Input ${N(r.inq).toLocaleString()}</span></div><div class="x-a"><button type="button" class="x-tg" onclick="tagRow(${i})">${r.tag?`<i class="dot d-${r.tag}" style="margin:0"></i>`:"○"}</button><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button><button type="button" onclick="rptSize(${i})" title="Size ពី Daily Report">📐</button><button type="button" onclick="openF(${i})">✎</button><button type="button" onclick="del(${i})">🗑</button></div></div></div>`;
 }
