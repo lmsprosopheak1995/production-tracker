@@ -132,7 +132,7 @@
         if (!c.planT) { b.lab.forEach((l, i) => { c.plan[l] = b.plan[i]; }); c.planT = b.plan.reduce((x, y) => x + y, 0); }
         b.data.forEach(e => {
           const q = {}; b.lab.forEach((l, i) => { q[l] = e.q[i]; });
-          rp.proc[k].push({ c: b.color, d: e.d, l: e.l, q, t: e.t });
+          rp.proc[k].push({ c: b.color, f: b.factory, d: e.d, l: e.l, q, t: e.t });
         });
       });
       rp.proc[k].sort((x, y) => x.d.localeCompare(y.d) || String(x.l).localeCompare(String(y.l), undefined, { numeric: true }));

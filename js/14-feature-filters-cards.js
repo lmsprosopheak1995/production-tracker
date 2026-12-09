@@ -65,7 +65,7 @@ function rptMap(){
  a.forEach(rp=>{
   if(!rp||!rp.proc)return;
   const tcp=sm(rp,"tcp"),sew=sm(rp,"sew"),plan=(rp.col||[]).reduce((q,x)=>q+N(x.planT),0),cs=[...new Set([...(rp.col||[]).map(x=>x.color),...(rp.proc.tcp||[]).map(e=>e.c),...(rp.proc.sew||[]).map(e=>e.c)])];
-  const o={id:rp.id,has:!!(rp.proc.tcp&&rp.proc.tcp.length),tcp,sew,plan,pc:plan?tcp/plan*100:null,cols:cs.map(c=>({c,t:sm(rp,"tcp",c),s:sm(rp,"sew",c)})).filter(x=>x.t||x.s).sort((x,y)=>y.t-x.t||y.s-x.s)};
+  const en=p=>((rp.proc||{})[p]||[]).map(e=>({c:e.c,f:String(e.f||"").trim(),l:String(e.l==null?"":e.l),t:N(e.t)})),o={id:rp.id,ent:{tcp:en("tcp"),sew:en("sew")},has:!!(rp.proc.tcp&&rp.proc.tcp.length),tcp,sew,plan,pc:plan?tcp/plan*100:null,cols:cs.map(c=>({c,t:sm(rp,"tcp",c),s:sm(rp,"sew",c)})).filter(x=>x.t||x.s).sort((x,y)=>y.t-x.t||y.s-x.s)};
   const k=nz(rp.contract);(by.get(k)||by.set(k,[]).get(k)).push({sty:nz(rp.style),o});
  });
  rptC=by;rptT=Date.now();return by;
@@ -82,11 +82,28 @@ function rptOf(r){
  if(!x&&arr.length===1)x=arr[0];
  return x&&x.o.has?x.o:null;
 }
+/* TCP/Sew ក្នុងកាតមួយ = ជួរ «组 Line» ដែលត្រូវនឹង Line របស់កាតនោះ (ឧ. កាត Line 15 → ជួរដែល Line=15) · បើរបាយការណ៍គ្មាន Line នោះ ប្រើសរុបទាំងអស់ */
+function rptFor(o,r){
+ if(!o)return null;
+ const ln=String(r.line==null?"":r.line).trim().toLowerCase(),isn=v=>/^\d+(\.\d+)?$/.test(v),
+  eq=l=>{const a=String(l==null?"":l).trim().toLowerCase();return a!==""&&ln!==""&&(isn(a)&&isn(ln)?N(a)===N(ln):a===ln)},
+  pick=a=>{const m=a.filter(e=>eq(e.l));return m.length?[m,true]:[a,false]},
+  [T,tf]=pick(o.ent.tcp),[S,sf]=pick(o.ent.sew),
+  sep=ls("prod_ui_rsep")==="1",kf=e=>sep?e.c+"\u0001"+e.f:e.c,
+  agg=a=>{const m=new Map();a.forEach(e=>m.set(kf(e),(m.get(kf(e))||0)+e.t));return m},
+  tm=agg(T),sm=agg(S),sum=m=>[...m.values()].reduce((q,v)=>q+v,0),tcp=sum(tm),sew=sum(sm),
+  plan=tf&&N(r.plan)?N(r.plan):o.plan,cs=[...new Set([...tm.keys(),...sm.keys()])],
+  sOk=sf||!o.ent.sew.length;
+ return{...o,tcp,sew,plan,pc:plan?tcp/plan*100:null,tf,sep,
+  tag:tf&&sOk?"Line "+(r.line==null?"":r.line):!tf&&!sf?"ទាំងអស់":"ចម្រុះ",
+  cols:cs.map(k=>{const[c,f]=k.split("\u0001");return{c,f:f||"",t:tm.get(k)||0,s:sm.get(k)||0}}).filter(x=>x.t||x.s).sort((x,y)=>y.t-x.t||y.s-x.s)};
+}
 function rptCols(o,i){
  if(!o||!o.sew)return"";
  const L=o.cols,f=v=>N(v).toLocaleString();
- return`<div class="x-col"><div class="xcs" tabindex="0" title="ស្រូលមើលពណ៌ទាំងអស់"><div class="xc xh"><span>ពណ៌ (${L.length}) <button type="button" class="x-rlb" title="ប្តូរ/ភ្ជាប់ Report" onclick="rptLink(${i})">🔗</button></span><b>TCP</b><b>Sew</b></div>`+L.map(x=>`<div class="xc"><span>${esc(x.c)}</span><b>${f(x.t)}</b><b>${f(x.s)}</b></div>`).join("")+`</div></div>`;
+ return`<div class="x-col"><div class="xcs" tabindex="0" title="ស្រូលមើលពណ៌ទាំងអស់"><div class="xc xh"><span>ពណ៌ (${L.length}) <small title="${o.tf?"TCP/Sew ក្នុង Line នេះតែប៉ុណ្ណោះ (ជួរ 组 Line)":"រកមិនឃើញជួរ Line នេះក្នុងរបាយការណ៍ · បង្ហាញសរុបទាំងអស់"}" style="color:var(--mut);font-weight:400">· ${esc(o.tag)}</small> <button type="button" class="x-rlb" title="ប្តូរ/ភ្ជាប់ Report" onclick="rptLink(${i})">🔗</button> <button type="button" class="x-rlb" title="${o.sep?'កំពុងញែកតាមប្លុក (រោងចក្រ) · ចុចដើម្បីបូករួម':'កំពុងបូកពណ៌ដូចគ្នារួម · ចុចដើម្បីញែកតាមប្លុក (រោងចក្រ)'}" onclick="rptSep()">${o.sep?"⛓ ញែក":"∑ រួម"}</button></span><b>TCP</b><b>Sew</b></div>`+L.map(x=>`<div class="xc"><span>${esc(x.c)}${o.sep&&x.f?`<br><small style="color:var(--mut)">${esc(x.f)}</small>`:""}</span><b>${f(x.t)}</b><b>${f(x.s)}</b></div>`).join("")+`</div></div>`;
 }
+function rptSep(){try{localStorage.setItem("prod_ui_rsep",ls("prod_ui_rsep")==="1"?"0":"1")}catch(e){}render()}
 function rptLinkBtn(i,st){
  if(st!=="run")return"";
  try{const a=JSON.parse(ls("prod_rpt")||"[]");if(!Array.isArray(a)||!a.length)return""}catch(e){return""}
@@ -109,6 +126,6 @@ async function rptLink(i){
 }
 function xCard(i,r,k,lv,st){
  const key=imgKey(r.style),L=N(r.line),src=key?(imgUrl.get(imgRow(key,L))||imgSlots(key).map(q=>imgUrl.get(q))[0]):"",cl=v=>Math.min(100,Math.max(0,v||0));
- const bar=(t,v,tt)=>`<div class="x-bar"${tt?` title="${esc(tt)}"`:""}><span>${t}</span><div><i style="width:${cl(v)}%"></i></div><b>${pf(v)}</b></div>`,rb=rptOf(r);
+ const bar=(t,v,tt)=>`<div class="x-bar"${tt?` title="${esc(tt)}"`:""}><span>${t}</span><div><i style="width:${cl(v)}%"></i></div><b>${pf(v)}</b></div>`,rb=rptFor(rptOf(r),r);
  return `<div class="x-cd${r.tag?" t-"+r.tag:""}"><div class="x-ci"${key?` onclick="imgView(${imgId(key)},${L})"`:""}>${src?`<img src="${src}" alt="">`:"📷"}</div><div class="x-cb"><div class="x-h"><span class="lk" onclick="openOv('line',${i})">Line ${esc(r.line)}</span><span class="pill ${st}">${PL[st]}</span>${r.hl?`<span class="pill run">${r.hl==="new"?"🆕":"✎"}</span>`:""}</div><div class="x-t">${esc(r.style)}</div><div class="x-s">${esc(r.ut)}${r.po?" · PO "+esc(r.po):""}</div>${rb&&rb.pc!=null?bar("Cut",rb.pc,"Take Cutting Piece "+N(rb.tcp).toLocaleString()+" / Plan "+N(rb.plan).toLocaleString()):bar("Cut",k.pc)}${bar("Sew",k.ps)}${rb?rptCols(rb,i):rptLinkBtn(i,st)}${xInfo(r,k)}<div class="x-f"><span class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</span><span>Input ${N(r.inq).toLocaleString()}</span></div><div class="x-a"><button type="button" class="x-tg" onclick="tagRow(${i})">${r.tag?`<i class="dot d-${r.tag}" style="margin:0"></i>`:"○"}</button><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button><button type="button" onclick="rptSize(${i})" title="Size ពី Daily Report">📐</button><button type="button" onclick="openF(${i})">✎</button><button type="button" onclick="del(${i})">🗑</button></div></div></div>`;
 }
