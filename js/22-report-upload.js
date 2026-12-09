@@ -191,8 +191,9 @@
   async function del() {
     if (!cur || !saved) return;
     if (!await uiConfirm('លុបរបាយការណ៍ ' + cur.contract + ' / ' + cur.style + ' ចេញពីប្រព័ន្ធ? (ទិន្នន័យ Contract ក្នុងតារាងមិនប៉ះពាល់)')) return;
-    const nl = list.filter(x => x.id !== cur.id);
+    const nl = list.filter(x => x.id !== cur.id), did = cur.id;
     try { localStorage.setItem(KEY, JSON.stringify(nl)); } catch (e) { say('លុបមិនបាន', 1); return; }
+    loadF(); if (FD.m[did]) { delete FD.m[did]; saveF(); }
     list = nl; cur = nl[0] || null; saved = !!cur; window.rptBust && window.rptBust(); draw(); say('លុបរួច');
   }
 
@@ -258,6 +259,10 @@
       else if (a === 'pick') fileEl.click();
       else if (a === 'save') save();
       else if (a === 'del') del();
+      else if (a === 'fnew') fNew();
+      else if (a === 'fmove') fMove();
+      else if (a === 'fren') fRen();
+      else if (a === 'fdel') fDel();
       else if (a === 'apply') applyRows();
       else if (a === 'sz') window.rptSize(+t.dataset.i);
       else if (a === 'v') { view = t.dataset.v; draw(); }
@@ -265,6 +270,7 @@
     dlg.addEventListener('change', e => {
       const t = e.target, f = t.dataset && t.dataset.f; if (!f) return;
       if (f === 'open') { const x = list.find(r => r.id === t.value); if (x) { cur = x; saved = true; view = 'sum'; fc = fl = ''; fp = x.proc.sew ? 'sew' : Object.keys(x.proc)[0]; draw(); } }
+      else if (f === 'folder') { ff = t.value; draw(); }
       else if (f === 'apsew') { ap.sew = t.checked; draw(); }
       else if (f === 'apcut') { ap.cut = t.checked; draw(); }
       else if (f === 'apsize') { ap.size = t.checked; draw(); }
@@ -280,12 +286,71 @@
     clearTimeout(mT); if (t && !bad) mT = setTimeout(() => { mTxt = ''; el.textContent = ''; }, 6000);
   }
 
+  /* ---------- Folder សម្រាប់រៀបចំរបាយការណ៍ (prod_rptfolders) ---------- */
+  const FK = 'prod_rptfolders';
+  let FD = { f: [], m: {} }, ff = '';
+  function loadF() {
+    try { const o = JSON.parse(localStorage.getItem(FK) || 'null'); FD = { f: Array.isArray(o && o.f) ? o.f.filter(x => x && x.id && x.name) : [], m: o && o.m && typeof o.m === 'object' && !Array.isArray(o.m) ? o.m : {} }; } catch (e) { FD = { f: [], m: {} }; }
+  }
+  function saveF() { try { localStorage.setItem(FK, JSON.stringify(FD)); return true; } catch (e) { say('រក្សាទុក Folder មិនបាន (browser ពេញ)', 1); return false; } }
+  const fOf = x => (FD.m[x.id] && FD.f.some(f => f.id === FD.m[x.id]) ? FD.m[x.id] : '');
+  const fName = id => (FD.f.find(f => f.id === id) || {}).name || '';
+  async function fNew() {
+    loadF();
+    const v = await uiPrompt('ឈ្មោះ Folder (ឧ. ឈ្មោះ Buyer ឬរដូវកាល)', { title: 'បង្កើត Folder ថ្មី', placeholder: 'ឈ្មោះ Folder', max: 40, ok: 'បង្កើត' });
+    if (v == null) return;
+    const name = v.trim(); if (!name) { uiAlert('សូមបញ្ចូលឈ្មោះ Folder'); return; }
+    if (FD.f.some(f => f.name.toLowerCase() === name.toLowerCase())) { uiAlert('មាន Folder ឈ្មោះ «' + name + '» រួចហើយ'); return; }
+    const id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
+    FD.f.push({ id, name });
+    if (cur && saved && await uiConfirm('ដាក់របាយការណ៍ ' + cur.contract + ' / ' + cur.style + ' ចូល Folder «' + name + '» ភ្លាមៗ?', { ok: 'ដាក់ចូល', danger: false })) FD.m[cur.id] = id;
+    if (saveF()) { draw(); say('បង្កើត Folder «' + name + '» រួច'); }
+  }
+  async function fMove() {
+    if (!cur || !saved) return; loadF();
+    if (!FD.f.length) { fNew(); return; }
+    const c = fOf(cur);
+    const v = await uiPick('របាយការណ៍៖ ' + cur.contract + ' · ' + cur.style, FD.f.map(f => ({ id: f.id, label: '📁 ' + f.name, sub: list.filter(x => fOf(x) === f.id).length + ' របាយការណ៍' })), { title: 'ផ្លាស់ទីទៅ Folder', current: c, none: 'ដកចេញពី Folder' });
+    if (v === undefined) return;
+    if (v) FD.m[cur.id] = v; else delete FD.m[cur.id];
+    if (saveF()) { draw(); say(v ? 'ដាក់ចូល Folder «' + fName(v) + '» រួច' : 'ដកចេញពី Folder រួច'); }
+  }
+  async function fRen() {
+    loadF(); const f = FD.f.find(x => x.id === ff); if (!f) return;
+    const v = await uiPrompt('ឈ្មោះថ្មីសម្រាប់ Folder', { title: 'ប្តូរឈ្មោះ Folder', value: f.name, max: 40, ok: 'រក្សាទុក' });
+    if (v == null) return;
+    const name = v.trim(); if (!name || name === f.name) return;
+    if (FD.f.some(x => x.id !== f.id && x.name.toLowerCase() === name.toLowerCase())) { uiAlert('មាន Folder ឈ្មោះ «' + name + '» រួចហើយ'); return; }
+    f.name = name; if (saveF()) { draw(); say('ប្តូរឈ្មោះរួច'); }
+  }
+  async function fDel() {
+    loadF(); const f = FD.f.find(x => x.id === ff); if (!f) return;
+    const n = list.filter(x => fOf(x) === f.id).length;
+    if (!await uiConfirm('លុប Folder «' + f.name + '»? របាយការណ៍ ' + n + ' ក្នុង Folder នេះមិនត្រូវលុបទេ គ្រាន់តែចេញពី Folder (ទៅ «គ្មាន Folder»)')) return;
+    FD.f = FD.f.filter(x => x.id !== f.id); Object.keys(FD.m).forEach(k => { if (FD.m[k] === f.id) delete FD.m[k]; });
+    ff = ''; if (saveF()) { draw(); say('លុប Folder រួច'); }
+  }
+
   function bar() {
-    const opts = list.map(x => `<option value="${E(x.id)}"${saved && cur && cur.id === x.id ? ' selected' : ''}>${E(x.contract)} · ${E(x.style)}</option>`).join('');
-    return '<div class="rp-bar"><button type="button" class="p" data-a="pick">⬆ Upload Excel</button>' +
-      (list.length ? `<select data-f="open"><option value="">📂 របាយការណ៍ដែលបានរក្សាទុក (${list.length})</option>${opts}</select>` : '') +
+    loadF();
+    if (ff && ff !== '_' && !FD.f.some(f => f.id === ff)) ff = '';
+    const mk = x => `<option value="${E(x.id)}"${saved && cur && cur.id === x.id ? ' selected' : ''}>${E(x.contract)} · ${E(x.style)}</option>`;
+    const L = list.filter(x => !ff || (ff === '_' ? !fOf(x) : fOf(x) === ff));
+    let opts;
+    if (ff || !FD.f.length) opts = L.map(mk).join('');
+    else {
+      opts = FD.f.map(f => { const g = list.filter(x => fOf(x) === f.id); return g.length ? `<optgroup label="📁 ${E(f.name)} (${g.length})">${g.map(mk).join('')}</optgroup>` : ''; }).join('');
+      const u = list.filter(x => !fOf(x)); if (u.length) opts += `<optgroup label="(គ្មាន Folder) (${u.length})">${u.map(mk).join('')}</optgroup>`;
+    }
+    const cnt = id => list.filter(x => (id === '_' ? !fOf(x) : fOf(x) === id)).length;
+    const fSel = FD.f.length ? `<select data-f="folder"><option value="">📁 គ្រប់ Folder (${list.length})</option>${FD.f.map(f => `<option value="${E(f.id)}"${ff === f.id ? ' selected' : ''}>📁 ${E(f.name)} (${cnt(f.id)})</option>`).join('')}<option value="_"${ff === '_' ? ' selected' : ''}>(គ្មាន Folder) (${cnt('_')})</option></select>` : '';
+    const rf = cur && saved && fOf(cur) ? `<span class="pill oth" title="Folder របស់របាយការណ៍នេះ">📁 ${E(fName(fOf(cur)))}</span>` : '';
+    return '<div class="rp-bar"><button type="button" class="p" data-a="pick">⬆ Upload Excel</button>' + fSel +
+      (list.length ? `<select data-f="open"><option value="">📂 របាយការណ៍ដែលបានរក្សាទុក (${L.length}${ff ? '/' + list.length : ''})</option>${opts}</select>` : '') +
       (cur && !saved ? '<button type="button" class="p" data-a="save">💾 រក្សាទុក</button><span class="pill oth">មិនទាន់រក្សាទុក</span>' : '') +
-      (cur && saved ? '<button type="button" data-a="del">🗑 លុបរបាយការណ៍នេះ</button>' : '') +
+      (cur && saved ? rf + '<button type="button" data-a="fmove">📂 ផ្លាស់ទីទៅ Folder</button><button type="button" data-a="del">🗑 លុបរបាយការណ៍នេះ</button>' : '') +
+      '<button type="button" data-a="fnew">📁+ Folder ថ្មី</button>' +
+      (ff && ff !== '_' ? '<button type="button" data-a="fren">✎ ប្តូរឈ្មោះ Folder</button><button type="button" data-a="fdel">🗑 លុប Folder</button>' : '') +
       '<span class="rp-hint">ឬអូស File .xlsx មកទីនេះ · ទិន្នន័យនេះដាច់ដោយឡែកពីតារាង Contract</span></div>';
   }
   function head(rp) {

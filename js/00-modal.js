@@ -100,6 +100,32 @@
       qi.focus();
     });
   };
+  /* uiPrompt(សារ, {title, value, placeholder, ok, max}) → Promise<string | null> */
+  window.uiPrompt = function (msg, o) {
+    css(); o = o || {};
+    const bx = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
+    const id = 'uiMd' + (++seq), dlg = document.createElement('dialog');
+    dlg.className = 'ui-md';
+    dlg.setAttribute('aria-labelledby', id + 't');
+    dlg.innerHTML = '<div class="ui-h"><span class="ui-i" aria-hidden="true">✎</span><span id="' + id + 't">' + bx(o.title || 'បញ្ចូលព័ត៌មាន') + '</span></div>' +
+      '<div class="ui-b">' + bx(msg) + '</div>' +
+      '<div style="padding:8px 20px 0"><input type="text" data-q maxlength="' + (o.max || 80) + '" placeholder="' + bx(o.placeholder || '').replace(/"/g, '&quot;') + '" style="width:100%"></div>' +
+      '<div class="ft"><button type="button" data-r="0">បោះបង់</button><button type="button" data-r="1" class="p">' + bx(o.ok || 'យល់ព្រម') + '</button></div>';
+    document.body.appendChild(dlg);
+    const qi = dlg.querySelector('[data-q]'); qi.value = o.value == null ? '' : String(o.value);
+    return new Promise(res => {
+      let done = false;
+      const fin = v => { if (done) return; done = true; try { dlg.close(); } catch (e) { } dlg.remove(); res(v); };
+      qi.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fin(qi.value); } });
+      dlg.addEventListener('click', e => {
+        const b = e.target.closest && e.target.closest('button[data-r]');
+        if (b) fin(b.dataset.r === '1' ? qi.value : null); else if (e.target === dlg) fin(null);
+      });
+      dlg.addEventListener('cancel', e => { e.preventDefault(); fin(null); });
+      dlg.addEventListener('close', () => fin(null));
+      dlg.showModal(); qi.focus(); qi.select();
+    });
+  };
   window.uiConfirm = (msg, o) => open(msg, o, true);
   window.uiAlert = (msg, o) => open(msg, o, false).then(() => undefined);
 })();
