@@ -33,7 +33,7 @@ function xFilters(){
  +".xi-g div{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}"
  +".xi-g span{color:var(--mut);white-space:nowrap}.xi-g b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}"
  +".x-col{margin:6px 0 2px;font-size:.72rem;border:1px solid color-mix(in srgb,var(--bd) 80%,transparent);border-radius:8px;overflow:hidden}.x-col .xcs{max-height:150px;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 4px;scrollbar-width:thin}"
- +".x-col .xc{display:grid;grid-template-columns:1fr 54px 54px;gap:6px;padding:3px 0;align-items:start;border-bottom:1px solid color-mix(in srgb,var(--bd) 55%,transparent)}.x-col .xc:last-child{border-bottom:0}.x-col .xc span:first-child{white-space:normal;overflow-wrap:anywhere;line-height:1.3}"
+ +".x-col .xc{display:grid;grid-template-columns:minmax(0,1fr) 54px 54px;gap:6px;padding:3px 0;align-items:start;border-bottom:1px solid color-mix(in srgb,var(--bd) 55%,transparent)}.x-col .xc:last-child{border-bottom:0}.x-col .xc span:first-child{min-width:0}.x-mq{display:block;overflow:hidden;white-space:nowrap;line-height:1.35}.x-mq i{display:inline-block;font-style:normal;will-change:transform}.x-mq.run i{animation:xmq var(--mt,8s) ease-in-out 1s infinite alternate}.x-mq.run:hover i{animation-play-state:paused}@keyframes xmq{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(var(--md,0))}}@media (prefers-reduced-motion:reduce){.x-mq.run i{animation:none}.x-mq{text-overflow:ellipsis}}"
  +".x-col .xc b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.x-col .xh{position:sticky;top:0;z-index:1;background:var(--card);padding-top:4px;color:var(--mut);font-size:.68rem}.x-col .xh b{font-weight:500}.x-col .xm{color:var(--mut);padding-top:2px}.x-rl{display:block;width:100%;margin:6px 0 2px;padding:3px 8px;font-size:.7rem;border:1px dashed var(--bd);border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}.x-rlb{border:0;background:transparent;padding:0 2px;font-size:.7rem;cursor:pointer;opacity:.7}"
  +".xi-r{font-size:.72rem;line-height:1.45;color:var(--mut);background:color-mix(in srgb,var(--tx) 5%,transparent);border-radius:8px;padding:5px 8px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}"
  +".xi-r.open{display:block}";
@@ -101,9 +101,25 @@ function rptFor(o,r){
 function rptCols(o,i){
  if(!o||!o.sew)return"";
  const L=o.cols,f=v=>N(v).toLocaleString();
- return`<div class="x-col"><div class="xcs" tabindex="0" title="ស្រូលមើលពណ៌ទាំងអស់"><div class="xc xh"><span>ពណ៌ (${L.length}) <small title="${o.tf?"TCP/Sew ក្នុង Line នេះតែប៉ុណ្ណោះ (ជួរ 组 Line)":"រកមិនឃើញជួរ Line នេះក្នុងរបាយការណ៍ · បង្ហាញសរុបទាំងអស់"}" style="color:var(--mut);font-weight:400">· ${esc(o.tag)}</small> <button type="button" class="x-rlb" title="ប្តូរ/ភ្ជាប់ Report" onclick="rptLink(${i})">🔗</button> <button type="button" class="x-rlb" title="${o.sep?'កំពុងញែកតាមប្លុក (រោងចក្រ) · ចុចដើម្បីបូករួម':'កំពុងបូកពណ៌ដូចគ្នារួម · ចុចដើម្បីញែកតាមប្លុក (រោងចក្រ)'}" onclick="rptSep()">${o.sep?"⛓ ញែក":"∑ រួម"}</button></span><b>TCP</b><b>Sew</b></div>`+L.map(x=>`<div class="xc"><span>${esc(x.c)}${o.sep&&x.f?`<br><small style="color:var(--mut)">${esc(x.f)}</small>`:""}</span><b>${f(x.t)}</b><b>${f(x.s)}</b></div>`).join("")+`</div></div>`;
+ return`<div class="x-col"><div class="xcs" tabindex="0" title="ស្រូលមើលពណ៌ទាំងអស់"><div class="xc xh"><span>ពណ៌ (${L.length}) <small title="${o.tf?"TCP/Sew ក្នុង Line នេះតែប៉ុណ្ណោះ (ជួរ 组 Line)":"រកមិនឃើញជួរ Line នេះក្នុងរបាយការណ៍ · បង្ហាញសរុបទាំងអស់"}" style="color:var(--mut);font-weight:400">· ${esc(o.tag)}</small> <button type="button" class="x-rlb" title="ប្តូរ/ភ្ជាប់ Report" onclick="rptLink(${i})">🔗</button> <button type="button" class="x-rlb" title="${o.sep?'កំពុងញែកតាមប្លុក (រោងចក្រ) · ចុចដើម្បីបូករួម':'កំពុងបូកពណ៌ដូចគ្នារួម · ចុចដើម្បីញែកតាមប្លុក (រោងចក្រ)'}" onclick="rptSep()">${o.sep?"⛓ ញែក":"∑ រួម"}</button></span><b>TCP</b><b>Sew</b></div>`+L.map(x=>`<div class="xc"><span title="${esc(x.c)}${o.sep&&x.f?" · "+esc(x.f):""}"><span class="x-mq"><i>${esc(x.c)}</i></span>${o.sep&&x.f?`<span class="x-mq" style="font-size:.9em;color:var(--mut)"><i>${esc(x.f)}</i></span>`:""}</span><b>${f(x.t)}</b><b>${f(x.s)}</b></div>`).join("")+`</div></div>`;
 }
 function rptSep(){try{localStorage.setItem("prod_ui_rsep",ls("prod_ui_rsep")==="1"?"0":"1")}catch(e){}render()}
+/* អក្សរត់ (marquee) សម្រាប់ឈ្មោះពណ៌វែង: ត្រឹមតែឈ្មោះដែលវែងហួសទំហំទើបរត់ទៅមក · ដាក់ mouse លើ = ផ្អាក */
+function rptMq(){
+ document.querySelectorAll(".x-mq:not([data-mq])").forEach(el=>{
+  const i=el.firstElementChild;if(!i||!el.clientWidth)return;
+  el.dataset.mq="1";
+  const d=i.scrollWidth-el.clientWidth;
+  if(d>2){el.style.setProperty("--md",-d+"px");el.style.setProperty("--mt",Math.max(5,d/22+3)+"s");el.classList.add("run")}
+ });
+}
+(function(){
+ if(typeof MutationObserver==="undefined"||!document.body)return;
+ let q=0,rz=0;
+ new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;rptMq()})}).observe(document.body,{childList:true,subtree:true});
+ window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{document.querySelectorAll(".x-mq[data-mq]").forEach(e=>{delete e.dataset.mq;e.classList.remove("run")});rptMq()},250)});
+ rptMq();
+})();
 function rptLinkBtn(i,st){
  if(st!=="run")return"";
  try{const a=JSON.parse(ls("prod_rpt")||"[]");if(!Array.isArray(a)||!a.length)return""}catch(e){return""}
