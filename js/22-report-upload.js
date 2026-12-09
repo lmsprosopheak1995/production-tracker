@@ -263,6 +263,7 @@
       else if (a === 'fmove') fMove();
       else if (a === 'fren') fRen();
       else if (a === 'fdel') fDel();
+      else if (a === 'funset') fUnset();
       else if (a === 'apply') applyRows();
       else if (a === 'sz') window.rptSize(+t.dataset.i);
       else if (a === 'v') { view = t.dataset.v; draw(); }
@@ -295,6 +296,14 @@
   function saveF() { try { localStorage.setItem(FK, JSON.stringify(FD)); return true; } catch (e) { say('រក្សាទុក Folder មិនបាន (browser ពេញ)', 1); return false; } }
   const fOf = x => (FD.m[x.id] && FD.f.some(f => f.id === FD.m[x.id]) ? FD.m[x.id] : '');
   const fName = id => (FD.f.find(f => f.id === id) || {}).name || '';
+  /* Folder គោលដៅនៃប៊ូតុងប្តូរឈ្មោះ/លុប: Folder ក្នុងតម្រង ឬ Folder របស់របាយការណ៍ដែលកំពុងបើក */
+  const fTarget = () => (ff && ff !== '_' ? ff : (cur && saved ? fOf(cur) : ''));
+  async function fUnset() {
+    if (!cur || !saved) return; loadF();
+    if (!FD.m[cur.id]) return;
+    const n = fName(FD.m[cur.id]); delete FD.m[cur.id];
+    if (saveF()) { draw(); say('ដកចេញពី Folder «' + n + '» រួច'); }
+  }
   async function fNew() {
     loadF();
     const v = await uiPrompt('ឈ្មោះ Folder (ឧ. ឈ្មោះ Buyer ឬរដូវកាល)', { title: 'បង្កើត Folder ថ្មី', placeholder: 'ឈ្មោះ Folder', max: 40, ok: 'បង្កើត' });
@@ -316,7 +325,7 @@
     if (saveF()) { draw(); say(v ? 'ដាក់ចូល Folder «' + fName(v) + '» រួច' : 'ដកចេញពី Folder រួច'); }
   }
   async function fRen() {
-    loadF(); const f = FD.f.find(x => x.id === ff); if (!f) return;
+    loadF(); const f = FD.f.find(x => x.id === fTarget()); if (!f) return;
     const v = await uiPrompt('ឈ្មោះថ្មីសម្រាប់ Folder', { title: 'ប្តូរឈ្មោះ Folder', value: f.name, max: 40, ok: 'រក្សាទុក' });
     if (v == null) return;
     const name = v.trim(); if (!name || name === f.name) return;
@@ -324,11 +333,11 @@
     f.name = name; if (saveF()) { draw(); say('ប្តូរឈ្មោះរួច'); }
   }
   async function fDel() {
-    loadF(); const f = FD.f.find(x => x.id === ff); if (!f) return;
+    loadF(); const f = FD.f.find(x => x.id === fTarget()); if (!f) return;
     const n = list.filter(x => fOf(x) === f.id).length;
     if (!await uiConfirm('លុប Folder «' + f.name + '»? របាយការណ៍ ' + n + ' ក្នុង Folder នេះមិនត្រូវលុបទេ គ្រាន់តែចេញពី Folder (ទៅ «គ្មាន Folder»)')) return;
     FD.f = FD.f.filter(x => x.id !== f.id); Object.keys(FD.m).forEach(k => { if (FD.m[k] === f.id) delete FD.m[k]; });
-    ff = ''; if (saveF()) { draw(); say('លុប Folder រួច'); }
+    if (ff === f.id) ff = ''; if (saveF()) { draw(); say('លុប Folder រួច'); }
   }
 
   function bar() {
@@ -344,13 +353,13 @@
     }
     const cnt = id => list.filter(x => (id === '_' ? !fOf(x) : fOf(x) === id)).length;
     const fSel = FD.f.length ? `<select data-f="folder"><option value="">📁 គ្រប់ Folder (${list.length})</option>${FD.f.map(f => `<option value="${E(f.id)}"${ff === f.id ? ' selected' : ''}>📁 ${E(f.name)} (${cnt(f.id)})</option>`).join('')}<option value="_"${ff === '_' ? ' selected' : ''}>(គ្មាន Folder) (${cnt('_')})</option></select>` : '';
-    const rf = cur && saved && fOf(cur) ? `<span class="pill oth" title="Folder របស់របាយការណ៍នេះ">📁 ${E(fName(fOf(cur)))}</span>` : '';
+    const tg = fTarget(), rf = cur && saved && fOf(cur) ? `<span class="pill oth" title="Folder របស់របាយការណ៍នេះ">📁 ${E(fName(fOf(cur)))}</span>` : '';
     return '<div class="rp-bar"><button type="button" class="p" data-a="pick">⬆ Upload Excel</button>' + fSel +
       (list.length ? `<select data-f="open"><option value="">📂 របាយការណ៍ដែលបានរក្សាទុក (${L.length}${ff ? '/' + list.length : ''})</option>${opts}</select>` : '') +
       (cur && !saved ? '<button type="button" class="p" data-a="save">💾 រក្សាទុក</button><span class="pill oth">មិនទាន់រក្សាទុក</span>' : '') +
-      (cur && saved ? rf + '<button type="button" data-a="fmove">📂 ផ្លាស់ទីទៅ Folder</button><button type="button" data-a="del">🗑 លុបរបាយការណ៍នេះ</button>' : '') +
+      (cur && saved ? rf + (fOf(cur) ? '<button type="button" data-a="funset">↩ ដកចេញពី Folder</button>' : '') + '<button type="button" data-a="fmove">📂 ផ្លាស់ទីទៅ Folder</button><button type="button" data-a="del">🗑 លុបរបាយការណ៍នេះ</button>' : '') +
       '<button type="button" data-a="fnew">📁+ Folder ថ្មី</button>' +
-      (ff && ff !== '_' ? '<button type="button" data-a="fren">✎ ប្តូរឈ្មោះ Folder</button><button type="button" data-a="fdel">🗑 លុប Folder</button>' : '') +
+      (tg ? `<button type="button" data-a="fren">✎ ប្តូរឈ្មោះ Folder «${E(fName(tg))}»</button><button type="button" data-a="fdel">🗑 លុប Folder «${E(fName(tg))}»</button>` : '') +
       '<span class="rp-hint">ឬអូស File .xlsx មកទីនេះ · ទិន្នន័យនេះដាច់ដោយឡែកពីតារាង Contract</span></div>';
   }
   function head(rp) {
