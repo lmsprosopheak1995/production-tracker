@@ -1,6 +1,8 @@
 /* រូប Style (IndexedDB) ច្រើនរូប និងតាម Line */
 /* ---------- រូប Style (នៅខាងស្តាំ Style) · រក្សាក្នុង IndexedDB (មិនប៉ះ localStorage) ---------- */
 const imgKey=x=>String(x??"").trim().toUpperCase();
+/* គន្លឹះរូបរបស់ជួរ: Style · បើ Style ទទេ ប្រើលេខ Contract (UT) ជំនួស ដើម្បីអាចដាក់រូបបាន */
+const imgOf=r=>imgKey(r&&r.style)||imgKey(r&&r.ut);
 const imgUrl=new Map(),imgMem=new Map(),imgIds=[];
 let imgDB=null,imgCur="",imgWarned=false;
 const imgId=k=>{let i=imgIds.indexOf(k);if(i<0){imgIds.push(k);i=imgIds.length-1}return i};
@@ -62,14 +64,14 @@ function imgThumb(x,l){
  return ks.slice(0,2).map(q=>` <img class="sti${own?" rw":""}" src="${imgUrl.get(q)}" alt="" loading="lazy" decoding="async" ${on} title="${esc(q)}">`).join("")+(ks.length>2?` <button type="button" class="stb" ${on}>+${ks.length-2}</button>`:"");
 }
 function imgDraw(){
- const ks=imgKeys(),n=rows.filter(r=>imgKey(r.style)===imgCur).length,can=imgSc==="r"?!ks.length:ks.length<IMX;
+ const ks=imgKeys(),n=rows.filter(r=>imgOf(r)===imgCur).length,can=imgSc==="r"?!ks.length:ks.length<IMX;
  $("imt").innerHTML="រូប Style៖ <b>"+esc(imgCur)+"</b> · "+n+" Contract";
  const sc=imgLn?`<div class="imsc"><button type="button" class="${imgSc==="s"?"p":""}" onclick="imgScope('s')">ទាំង Style (រូបច្រើនបាន)</button><button type="button" class="${imgSc==="r"?"p":""}" onclick="imgScope('r')">Line ${imgLn} តែប៉ុណ្ណោះ</button></div><div style="text-align:center;font-size:.8rem;margin:-4px 0 10px;color:${imgSc==="r"?"var(--ac)":"var(--warn)"}">${imgSc==="r"?"រូបនេះបង្ហាញតែលើ Line "+imgLn:"⚠ រូបនេះបង្ហាញលើគ្រប់ Line ទាំង "+imgLines(imgCur)+" នៃ Style នេះ"}</div>`:"";
  $("imb").innerHTML=sc+(ks.length?`<div class="imgrid">${ks.map((q,i)=>`<div><img src="${imgUrl.get(q)}" alt=""><button type="button" onclick="imgRemove(${i})" title="លុប" aria-label="លុបរូប">✕</button></div>`).join("")}</div>`:`<div style="padding:28px 10px;color:var(--mut);border:2px dashed var(--bd);border-radius:10px">មិនទាន់មានរូប<br>ចុច 📷 ជ្រើសរូប · Ctrl+V paste · ឬអូសរូបមកទីនេះ</div>`);
  const d=$("im_d");if(d)d.style.display="none";
  const a=$("im_p");if(a)a.style.display=can?"":"none";
 }
-const imgLines=k=>new Set(rows.filter(r=>imgKey(r.style)===k).map(r=>N(r.line))).size;
+const imgLines=k=>new Set(rows.filter(r=>imgOf(r)===k).map(r=>N(r.line))).size;
 function imgScope(v){imgSc=v;imgDraw()}
 function imgView(id,l){imgCur=imgIds[id]||"";if(!imgCur)return;imgLn=N(l)||"";imgSc=imgLn&&(imgUrl.has(imgRow(imgCur,imgLn))||imgLines(imgCur)>1)?"r":"s";imgDraw();imd.showModal();if(imd.focus)imd.focus()}
 async function imgPick(f){

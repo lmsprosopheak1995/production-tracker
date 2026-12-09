@@ -53,7 +53,7 @@ function lateLv(r,k){
 }
 const HD=["Line","Date of day","UT/Contract No","រូប","Style","PO","Order Plan","Input QTY","Cuttable","% Cuttable","ខ្វះ-លើស","Sewing","% Sewing","ខ្វះ-លើស","Daily Output","Prod. days","OnLine date","Finish date","ស្ថានភាព","Remark","អាប់ដេត"];
 const nz=v=>v===""||v==null?null:N(v);
-const SK=[r=>N(r.line),r=>r.date||"",r=>r.ut||"",r=>imgUrl.has(imgKey(r.style))?0:1,r=>r.style||"",r=>r.po||"",r=>N(r.plan),r=>N(r.inq),r=>nz(r.cut),(r,k)=>k.pc,(r,k)=>k.dc,r=>nz(r.sew),(r,k)=>k.ps,(r,k)=>k.ds,r=>N(r.daily),(r,k)=>k.days,r=>r.on||"",(r,k)=>k.fin||"",r=>stat(r),r=>r.rem||"",r=>r.hl==="new"?0:r.hl==="chg"?1:null];
+const SK=[r=>N(r.line),r=>r.date||"",r=>r.ut||"",r=>imgUrl.has(imgOf(r))?0:1,r=>r.style||"",r=>r.po||"",r=>N(r.plan),r=>N(r.inq),r=>nz(r.cut),(r,k)=>k.pc,(r,k)=>k.dc,r=>nz(r.sew),(r,k)=>k.ps,(r,k)=>k.ds,r=>N(r.daily),(r,k)=>k.days,r=>r.on||"",(r,k)=>k.fin||"",r=>stat(r),r=>r.rem||"",r=>r.hl==="new"?0:r.hl==="chg"?1:null];
 let sc=-1,sd=1;
 function setSort(c){if(sc===c){if(sd===1)sd=-1;else{sc=-1;sd=1}}else{sc=c;sd=1}render()}
 function sorted(){
