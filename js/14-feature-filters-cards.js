@@ -35,7 +35,7 @@ function xFilters(){
  +".x-col{margin:6px 0 2px;font-size:.72rem;border:1px solid color-mix(in srgb,var(--bd) 80%,transparent);border-radius:8px;overflow:hidden}.x-col .xcs{max-height:150px;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 4px;scrollbar-width:thin}"
  +".x-col .xc{display:grid;grid-template-columns:minmax(0,1fr) 54px 54px;gap:6px;padding:3px 0;align-items:start;border-bottom:1px solid color-mix(in srgb,var(--bd) 55%,transparent)}.x-col .xc:last-child{border-bottom:0}.x-col .xc span:first-child{min-width:0}.x-mq{display:block;overflow:hidden;white-space:nowrap;line-height:1.35}.x-mq i{display:inline-block;font-style:normal;will-change:transform}.x-mq.run i{animation:xmq var(--mt,8s) ease-in-out 1s infinite alternate}.x-mq.run:hover i{animation-play-state:paused}@keyframes xmq{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(var(--md,0))}}@media (prefers-reduced-motion:reduce){.x-mq.run i{animation:none}.x-mq{text-overflow:ellipsis}}"
  +".x-col .xc b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.x-col .xh{position:sticky;top:0;z-index:1;background:var(--card);padding-top:4px;color:var(--mut);font-size:.68rem}.x-col .xh b{font-weight:500}.x-col .xm{color:var(--mut);padding-top:2px}.x-rl{display:block;width:100%;margin:6px 0 2px;padding:3px 8px;font-size:.7rem;border:1px dashed var(--bd);border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}.x-rlb{border:0;background:transparent;padding:0 2px;font-size:.7rem;cursor:pointer;opacity:.7}"
- +".x-bar i{position:relative;overflow:hidden}.x-bar i::before,.x-bar i::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(circle,#fff 1.15px,transparent 1.75px) 0 50%/7px 100% repeat-x}.x-bar i::before{opacity:.28}.x-bar i::after{-webkit-mask:linear-gradient(90deg,transparent,#000 40%,#000 60%,transparent) -70% 0/40% 100% no-repeat;mask:linear-gradient(90deg,transparent,#000 40%,#000 60%,transparent) -70% 0/40% 100% no-repeat;animation:xled 2.4s linear infinite}.x-bar + .x-bar i::after{animation-delay:.8s}@keyframes xled{from{-webkit-mask-position:-70% 0;mask-position:-70% 0}to{-webkit-mask-position:170% 0;mask-position:170% 0}}@media (prefers-reduced-motion:reduce){.x-bar i::after{animation:none;opacity:0}}"
+ +".x-bar i{position:relative;overflow:hidden}.x-bar i::before,.x-bar i::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(circle,#fff 1.15px,transparent 1.75px) 0 50%/7px 100% repeat-x}.x-bar i::before{opacity:.28}.x-bar i::after{-webkit-mask:linear-gradient(90deg,transparent,#000 40%,#000 60%,transparent) -70% 0/40% 100% no-repeat;mask:linear-gradient(90deg,transparent,#000 40%,#000 60%,transparent) -70% 0/40% 100% no-repeat;animation:xled 2.4s linear infinite}.x-bar + .x-bar i::after{animation-delay:.8s}.x-bar + .x-bar + .x-bar i::after{animation-delay:1.6s}@keyframes xled{from{-webkit-mask-position:-70% 0;mask-position:-70% 0}to{-webkit-mask-position:170% 0;mask-position:170% 0}}@media (prefers-reduced-motion:reduce){.x-bar i::after{animation:none;opacity:0}}"
  +"@property --xa{syntax:'<angle>';inherits:false;initial-value:0deg}.xi-k .x-led,.xi-r{position:relative}.xi-k .x-led::before,.xi-k .x-led::after,.xi-r::before,.xi-r::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,var(--ac) 1.1px,transparent 1.7px) 0 0/7px 3px repeat-x,radial-gradient(circle,var(--ac) 1.1px,transparent 1.7px) 0 100%/7px 3px repeat-x,radial-gradient(circle,var(--ac) 1.1px,transparent 1.7px) 0 0/3px 7px repeat-y,radial-gradient(circle,var(--ac) 1.1px,transparent 1.7px) 100% 0/3px 7px repeat-y}.xi-k .x-led::before,.xi-r::before{opacity:.3}.xi-k .x-led.x-l2::after{animation-delay:-1s}.xi-k .x-led.x-l3::after{animation-delay:-2s}.xi-r::after{animation-delay:-1.5s}.xi-k .x-led::after,.xi-r::after{-webkit-mask:conic-gradient(from var(--xa),transparent 0 60%,#000 100%);mask:conic-gradient(from var(--xa),transparent 0 60%,#000 100%);animation:xspin 3s linear infinite;filter:drop-shadow(0 0 2px var(--ac))}@keyframes xspin{to{--xa:360deg}}@media (prefers-reduced-motion:reduce){.xi-k .x-led::after,.xi-r::after{animation:none;opacity:0}}"
  +".xi-r{font-size:.72rem;line-height:1.45;color:var(--mut);background:color-mix(in srgb,var(--tx) 5%,transparent);border-radius:8px;padding:5px 8px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}"
  +".xi-r.open{display:block}";
@@ -67,7 +67,7 @@ function rptMap(){
  a.forEach(rp=>{
   if(!rp||!rp.proc)return;
   const tcp=sm(rp,"tcp"),sew=sm(rp,"sew"),plan=(rp.col||[]).reduce((q,x)=>q+N(x.planT),0),cs=[...new Set([...(rp.col||[]).map(x=>x.color),...(rp.proc.tcp||[]).map(e=>e.c),...(rp.proc.sew||[]).map(e=>e.c)])];
-  const en=p=>((rp.proc||{})[p]||[]).map(e=>({c:e.c,f:String(e.f||"").trim(),l:String(e.l==null?"":e.l),t:N(e.t)})),o={id:rp.id,ent:{tcp:en("tcp"),sew:en("sew")},has:!!(rp.proc.tcp&&rp.proc.tcp.length),tcp,sew,plan,pc:plan?tcp/plan*100:null,cols:cs.map(c=>({c,t:sm(rp,"tcp",c),s:sm(rp,"sew",c)})).filter(x=>x.t||x.s).sort((x,y)=>y.t-x.t||y.s-x.s)};
+  const en=p=>((rp.proc||{})[p]||[]).map(e=>({c:e.c,f:String(e.f||"").trim(),l:String(e.l==null?"":e.l),t:N(e.t)})),o={id:rp.id,ent:{tcp:en("tcp"),sew:en("sew"),iron:en("iron")},has:!!(rp.proc.tcp&&rp.proc.tcp.length),tcp,sew,plan,pc:plan?tcp/plan*100:null,cols:cs.map(c=>({c,t:sm(rp,"tcp",c),s:sm(rp,"sew",c)})).filter(x=>x.t||x.s).sort((x,y)=>y.t-x.t||y.s-x.s)};
   const k=nz(rp.contract);(by.get(k)||by.set(k,[]).get(k)).push({sty:nz(rp.style),o});
  });
  rptC=by;rptT=Date.now();return by;
@@ -90,15 +90,24 @@ function rptFor(o,r){
  const ln=String(r.line==null?"":r.line).trim().toLowerCase(),isn=v=>/^\d+(\.\d+)?$/.test(v),
   eq=l=>{const a=String(l==null?"":l).trim().toLowerCase();return a!==""&&ln!==""&&(isn(a)&&isn(ln)?N(a)===N(ln):a===ln)},
   pick=a=>{const m=a.filter(e=>eq(e.l));return m.length?[m,true]:[a,false]},
-  [T,tf]=pick(o.ent.tcp),[S,sf]=pick(o.ent.sew),
+  [T,tf]=pick(o.ent.tcp),[S,sf]=pick(o.ent.sew),[I,inf]=pick(o.ent.iron||[]),
   sep=ls("prod_ui_rsep")==="1",kf=e=>sep?e.c+"\u0001"+e.f:e.c,
   agg=a=>{const m=new Map();a.forEach(e=>m.set(kf(e),(m.get(kf(e))||0)+e.t));return m},
-  tm=agg(T),sm=agg(S),sum=m=>[...m.values()].reduce((q,v)=>q+v,0),tcp=sum(tm),sew=sum(sm),
-  plan=tf&&N(r.plan)?N(r.plan):o.plan,cs=[...new Set([...tm.keys(),...sm.keys()])],
+  tm=agg(T),sm=agg(S),sum=m=>[...m.values()].reduce((q,v)=>q+v,0),tcp=sum(tm),sew=sum(sm),iron=sum(agg(I)),
+  rpl=N(r.plan),pT=tf&&rpl?rpl:o.plan,pS=sf&&rpl?rpl:o.plan,pI=inf&&rpl?rpl:o.plan,
+  plan=pT,cs=[...new Set([...tm.keys(),...sm.keys()])],
   sOk=sf||!o.ent.sew.length;
- return{...o,tcp,sew,plan,pc:plan?tcp/plan*100:null,tf,sep,
+ return{...o,tcp,sew,iron,plan,pc:plan?tcp/plan*100:null,pT,pS,pI,pcT:pT?tcp/pT*100:null,pcS:pS?sew/pS*100:null,pcI:pI?iron/pI*100:null,hasS:o.ent.sew.length>0,hasI:(o.ent.iron||[]).length>0,tf,sep,
   tag:tf&&sOk?"Line "+(r.line==null?"":r.line):!tf&&!sf?"ទាំងអស់":"ចម្រុះ",
   cols:cs.map(k=>{const[c,f]=k.split("\u0001");return{c,f:f||"",t:tm.get(k)||0,s:sm.get(k)||0}}).filter(x=>x.t||x.s).sort((x,y)=>y.t-x.t||y.s-x.s)};
+}
+/* របារវឌ្ឍនភាពលើកាត: TCP · Sew · Iron ពី Daily Report (តាម Line របស់កាត) · បើគ្មានរបាយការណ៍ប្រើ Cut/Sew ដើម */
+function rptBars(o,bar,k){
+ const f=v=>N(v).toLocaleString();
+ let h=bar("TCP",o.pcT!=null?o.pcT:k.pc,"Take Cutting Piece "+f(o.tcp)+" / Plan "+f(o.pT));
+ h+=o.hasS&&o.pcS!=null?bar("Sew",o.pcS,"Sewing "+f(o.sew)+" / Plan "+f(o.pS)):bar("Sew",k.ps);
+ if(o.hasI&&o.pcI!=null)h+=bar("Iron",o.pcI,"Ironing "+f(o.iron)+" / Plan "+f(o.pI));
+ return h;
 }
 function rptCols(o,i){
  if(!o||!o.sew)return"";
@@ -145,5 +154,5 @@ async function rptLink(i){
 function xCard(i,r,k,lv,st){
  const key=imgKey(r.style),L=N(r.line),src=key?(imgUrl.get(imgRow(key,L))||imgSlots(key).map(q=>imgUrl.get(q))[0]):"",cl=v=>Math.min(100,Math.max(0,v||0));
  const bar=(t,v,tt)=>`<div class="x-bar"${tt?` title="${esc(tt)}"`:""}><span>${t}</span><div><i style="width:${cl(v)}%"></i></div><b>${pf(v)}</b></div>`,rb=rptFor(rptOf(r),r);
- return `<div class="x-cd${r.tag?" t-"+r.tag:""}"><div class="x-ci"${key?` onclick="imgView(${imgId(key)},${L})"`:""}>${src?`<img src="${src}" alt="">`:"📷"}</div><div class="x-cb"><div class="x-h"><span class="lk" onclick="openOv('line',${i})">Line ${esc(r.line)}</span><span class="pill ${st}">${PL[st]}</span>${r.hl?`<span class="pill run">${r.hl==="new"?"🆕":"✎"}</span>`:""}</div><div class="x-t">${esc(r.style)}</div><div class="x-s">${esc(r.ut)}${r.po?" · PO "+esc(r.po):""}</div>${rb&&rb.pc!=null?bar("Cut",rb.pc,"Take Cutting Piece "+N(rb.tcp).toLocaleString()+" / Plan "+N(rb.plan).toLocaleString()):bar("Cut",k.pc)}${bar("Sew",k.ps)}${rb?rptCols(rb,i):rptLinkBtn(i,st)}${xInfo(r,k)}<div class="x-f"><span class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</span><span>Input ${N(r.inq).toLocaleString()}</span></div><div class="x-a"><button type="button" class="x-tg" onclick="tagRow(${i})">${r.tag?`<i class="dot d-${r.tag}" style="margin:0"></i>`:"○"}</button><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button><button type="button" onclick="rptSize(${i})" title="Size ពី Daily Report">📐</button><button type="button" onclick="openF(${i})">✎</button><button type="button" onclick="del(${i})">🗑</button></div></div></div>`;
+ return `<div class="x-cd${r.tag?" t-"+r.tag:""}"><div class="x-ci"${key?` onclick="imgView(${imgId(key)},${L})"`:""}>${src?`<img src="${src}" alt="">`:"📷"}</div><div class="x-cb"><div class="x-h"><span class="lk" onclick="openOv('line',${i})">Line ${esc(r.line)}</span><span class="pill ${st}">${PL[st]}</span>${r.hl?`<span class="pill run">${r.hl==="new"?"🆕":"✎"}</span>`:""}</div><div class="x-t">${esc(r.style)}</div><div class="x-s">${esc(r.ut)}${r.po?" · PO "+esc(r.po):""}</div>${rb?rptBars(rb,bar,k):bar("Cut",k.pc)+bar("Sew",k.ps)}${rb?rptCols(rb,i):rptLinkBtn(i,st)}${xInfo(r,k)}<div class="x-f"><span class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</span><span>Input ${N(r.inq).toLocaleString()}</span></div><div class="x-a"><button type="button" class="x-tg" onclick="tagRow(${i})">${r.tag?`<i class="dot d-${r.tag}" style="margin:0"></i>`:"○"}</button><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button><button type="button" onclick="rptSize(${i})" title="Size ពី Daily Report">📐</button><button type="button" onclick="openF(${i})">✎</button><button type="button" onclick="del(${i})">🗑</button></div></div></div>`;
 }
