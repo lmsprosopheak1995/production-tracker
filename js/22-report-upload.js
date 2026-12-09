@@ -46,7 +46,9 @@
   }
 
   /* ---------- អានសន្លឹកដំណើរការ (ជាប្លុកៗ ម្ដងមួយ Color, ទទឹង 12 ជួរឈរ) ---------- */
-  function parseProc(a) {
+  /* សរុបនៅក្បាលសន្លឹក (ជួរ «缝制数量 Sewing QTY» ល។ ក្រឡា TOTAL) — ប្រើជាសរុបផ្លូវការរបស់ពណ៌នោះ */
+  const SQ = { cut: /裁剪数量|cutting\s*qty/i, tcp: /领裁片|take\s*cutting/i, sew: /缝制数量|sewing\s*qty/i, iron: /整烫数量|ironing\s*qty/i, pack: /包装数量|packing\s*qty/i };
+  function parseProc(a, kind) {
     const res = { blocks: [] };
     const sr = a.findIndex(r => r && r.some(c => S(c).includes('SIZE')));
     if (sr < 1) return res;
@@ -66,6 +68,19 @@
         if (v != null && S(v) !== '' && S(v) !== '0') { idx.push(k); lab.push(S(v)); }
       }
       const plan = idx.map(k => (pr >= 0 ? N(a[pr][c + 2 + k]) : 0));
+      let sheetTot = null;
+      if (SQ[kind]) {
+        for (let i = sr + 1; i < hr; i++) {
+          const r = a[i]; if (!r) continue;
+          const lb = S(r[c]);
+          if (SQ[kind].test(lb) && !/balance|差|对比/i.test(lb)) {
+            let v = N(r[c + 11]);
+            if (!v) v = idx.reduce((x, kk) => x + N(r[c + 2 + kk]), 0);
+            if (v > 0) sheetTot = v;
+            break;
+          }
+        }
+      }
       const data = [];
       for (let i = hr + 1; i < a.length; i++) {
         const r = a[i]; if (!r) continue;
@@ -74,7 +89,7 @@
         if (!t) continue;
         data.push({ d, l: S(r[c + 1]), q, t });
       }
-      res.blocks.push({ color, factory: S(info[c]), contract: S(info[c + 2]), style: S(info[c + 4]), po: S(info[c + 6]), desc: S(info[c + 11]), lab, plan, data });
+      res.blocks.push({ color, factory: S(info[c]), contract: S(info[c + 2]), style: S(info[c + 4]), po: S(info[c + 6]), desc: S(info[c + 11]), lab, plan, data, sheetTot });
     });
     return res;
   }
@@ -107,7 +122,7 @@
 
   /* ---------- សង់ report ពី Workbook ---------- */
   function build(wb, fname) {
-    const rp = { id: '', contract: '', style: '', po: '', factory: '', desc: '', file: fname, at: Date.now(), upd: '', sz: [], col: [], proc: {}, emb: { send: [], recv: [] } };
+    const rp = { id: '', contract: '', style: '', po: '', factory: '', desc: '', file: fname, at: Date.now(), upd: '', sz: [], col: [], proc: {}, tot: {}, emb: { send: [], recv: [] } };
     const addSz = l => l.forEach(x => { if (!rp.sz.includes(x)) rp.sz.push(x); });
     const cm = new Map();
     let found = 0;
@@ -120,7 +135,7 @@
         [...e.send, ...e.recv].forEach(x => addSz(Object.keys(x.q)));
         return;
       }
-      const pr = parseProc(a);
+      const pr = parseProc(a, k);
       if (!pr.blocks.length) return;
       found++;
       rp.proc[k] = [];
@@ -130,6 +145,7 @@
         if (!cm.has(b.color)) cm.set(b.color, { color: b.color, plan: {}, planT: 0 });
         const c = cm.get(b.color);
         if (!c.planT) { b.lab.forEach((l, i) => { c.plan[l] = b.plan[i]; }); c.planT = b.plan.reduce((x, y) => x + y, 0); }
+        if (b.sheetTot != null) { rp.tot[k] = rp.tot[k] || {}; rp.tot[k][b.color] = (rp.tot[k][b.color] || 0) + b.sheetTot; }
         b.data.forEach(e => {
           const q = {}; b.lab.forEach((l, i) => { q[l] = e.q[i]; });
           rp.proc[k].push({ c: b.color, f: b.factory, d: e.d, l: e.l, q, t: e.t });
@@ -146,6 +162,14 @@
   /* ---------- ផលបូក ---------- */
   const sumP = (rp, p, c) => (rp.proc[p] || []).reduce((s, e) => s + (!c || e.c === c ? e.t : 0), 0);
   const sumE = (rp, d, c) => (rp.emb[d] || []).reduce((s, e) => s + (!c || e.c === c ? e.t : 0), 0);
+  /* សរុបតាមសន្លឹក (បើមាន) ជំនួសការបូកជួរ · បើអត់មានប្រើការបូកជួរ */
+  const sumT = (rp, k, c) => {
+    const t = rp.tot && rp.tot[k];
+    if (!t) return sumP(rp, k, c);
+    if (c) return c in t ? t[c] : sumP(rp, k, c);
+    const cs = [...new Set([...(rp.col || []).map(x => x.color), ...(rp.proc[k] || []).map(e => e.c), ...Object.keys(t)])];
+    return cs.reduce((s, x) => s + sumT(rp, k, x), 0);
+  };
   const planT = (rp, c) => rp.col.reduce((s, x) => s + (!c || x.color === c ? x.planT : 0), 0);
 
   /* ---------- សង្ខេបអ្វីដែលប្តូរ ពេលជំនួសរបាយការណ៍ចាស់ (បង្ហាញក្នុង modal បញ្ជាក់) ---------- */
@@ -391,9 +415,9 @@
     const P = ['cut', 'tcp', 'sew', 'iron', 'pack', 'rej', 'rem'].filter(k => rp.proc[k]);
     const hasE = rp.emb.send.length || rp.emb.recv.length;
     const pT = planT(rp), card = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
-    const cards = '<div class="sum">' + card(F(pT), 'Order Plan សរុប') + ['cut', 'tcp', 'sew', 'iron', 'pack'].filter(k => rp.proc[k]).map(k => { const v = sumP(rp, k); return card(F(v) + ' · ' + pctS(v, pT), PN[k]); }).join('') + '</div>';
+    const cards = '<div class="sum">' + card(F(pT), 'Order Plan សរុប') + ['cut', 'tcp', 'sew', 'iron', 'pack'].filter(k => rp.proc[k]).map(k => { const v = sumT(rp, k); return card(F(v) + ' · ' + pctS(v, pT), PN[k]); }).join('') + '</div>';
     const line = (label, c, plan, tot) => `<tr${tot ? ' style="font-weight:700"' : ''}><td class="l" title="${E(c || '')}">${E(label)}</td><td>${F(plan)}</td>` +
-      P.map(k => { const v = sumP(rp, k, c); const pc = ['rej', 'rem'].includes(k) ? '' : `<small class="rp-p"> ${pctS(v, plan)}</small>`; return `<td>${F(v)}${pc}</td>`; }).join('') +
+      P.map(k => { const v = sumT(rp, k, c), rv = sumP(rp, k, c), mis = c && rp.tot && rp.tot[k] && c in rp.tot[k] && v !== rv; const pc = ['rej', 'rem'].includes(k) ? '' : `<small class="rp-p"> ${pctS(v, plan)}</small>`; return `<td${mis ? ` title="${E('ផលបូកជួរ ' + F(rv) + ' ≠ សរុបសន្លឹក ' + F(v))}"` : ''}>${F(v)}${pc}${mis ? ' <span style="color:var(--bad)">⚠</span>' : ''}</td>`; }).join('') +
       (hasE ? `<td>${F(sumE(rp, 'send', c))}</td><td>${F(sumE(rp, 'recv', c))}</td>` : '') + '</tr>';
     const hd = '<th class="l">Color</th><th>Plan</th>' + P.map(k => `<th>${E(PN[k])}</th>`).join('') + (hasE ? '<th>ប៉ាក់/ព្រីន ផ្ញើ</th><th>ទទួល</th>' : '');
     return cards + tbl(hd, rp.col.map(c => line(short(c.color), c.color, c.planT)).join('') + line('សរុប', null, pT, 1));
