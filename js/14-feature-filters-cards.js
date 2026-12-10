@@ -87,20 +87,21 @@ function rptOf(r){
 /* TCP/Sew ក្នុងកាតមួយ = ជួរ «组 Line» ដែលត្រូវនឹង Line របស់កាតនោះ (ឧ. កាត Line 15 → ជួរដែល Line=15) · បើរបាយការណ៍គ្មាន Line នោះ ប្រើសរុបទាំងអស់ */
 function rptFor(o,r){
  if(!o)return null;
- const ln=String(r.line==null?"":r.line).trim().toLowerCase(),isn=v=>/^\d+(\.\d+)?$/.test(v),
-  eq=l=>{const a=String(l==null?"":l).trim().toLowerCase();return a!==""&&ln!==""&&(isn(a)&&isn(ln)?N(a)===N(ln):a===ln)},
+ const nl=v=>{const s=String(v==null?"":v).trim().toLowerCase(),m=/^(?:line|l|线|组|no\.?|#)?\s*0*(\d+(?:\.\d+)?)\s*(?:线|号|组)?$/.exec(s);return m?String(+m[1]):s},
+  ln=nl(r.line),
+  eq=l=>{const a=nl(l);return a!==""&&ln!==""&&a===ln},
   all=ls("prod_ui_rscope")==="all",
-  pick=a=>{if(all)return[a,false];const m=a.filter(e=>eq(e.l));return m.length?[m,true]:[a,false]},
-  [T,tf]=pick(o.ent.tcp),[S,sf]=pick(o.ent.sew),[I,inf]=pick(o.ent.iron||[]),
+  mT=o.ent.tcp.filter(e=>eq(e.l)),mS=o.ent.sew.filter(e=>eq(e.l)),mI=(o.ent.iron||[]).filter(e=>eq(e.l)),
+  anyF=!all&&(mT.length>0||mS.length>0||mI.length>0),
+  T=anyF?mT:o.ent.tcp,S=anyF?mS:o.ent.sew,I=anyF?mI:(o.ent.iron||[]),tf=anyF,sf=anyF,inf=anyF,
   sep=ls("prod_ui_rsep")==="1",kf=e=>sep?e.c+"\u0001"+e.f:e.c,
   agg=a=>{const m=new Map();a.forEach(e=>m.set(kf(e),(m.get(kf(e))||0)+e.t));return m},
   withT=(m,st,fl)=>{if(!fl&&!sep&&o.tot&&o.tot[st])Object.keys(o.tot[st]).forEach(c=>m.set(c,N(o.tot[st][c])));return m},
   pa=(m,a)=>m.length<a.length,tm=withT(agg(T),"tcp",tf&&pa(T,o.ent.tcp)),sm=withT(agg(S),"sew",sf&&pa(S,o.ent.sew)),sum=m=>[...m.values()].reduce((q,v)=>q+v,0),tcp=sum(tm),sew=sum(sm),im=withT(agg(I),"iron",inf&&pa(I,o.ent.iron||[])),iron=sum(im),
   rpl=N(r.plan),pT=tf&&rpl?rpl:o.plan,pS=sf&&rpl?rpl:o.plan,pI=inf&&rpl?rpl:o.plan,
-  plan=pT,cs=[...new Set([...tm.keys(),...sm.keys(),...im.keys()])],
-  sOk=sf||!o.ent.sew.length;
+  plan=pT,cs=[...new Set([...tm.keys(),...sm.keys(),...im.keys()])];
  return{...o,all,tcp,sew,iron,plan,pc:plan?tcp/plan*100:null,pT,pS,pI,pcT:pT?tcp/pT*100:null,pcS:pS?sew/pS*100:null,pcI:pI?iron/pI*100:null,hasS:o.ent.sew.length>0,hasI:(o.ent.iron||[]).length>0,tf,sep,
-  tag:tf&&sOk?"Line "+(r.line==null?"":r.line):!tf&&!sf?"ទាំងអស់":"ចម្រុះ",
+  tag:anyF?"Line "+(r.line==null?"":r.line):"ទាំងអស់",
   cols:cs.map(k=>{const[c,f]=k.split("\u0001");return{c,f:f||"",t:tm.get(k)||0,s:sm.get(k)||0,i:im.get(k)||0}}).filter(x=>x.t||x.s||x.i).sort((x,y)=>y.t-x.t||y.s-x.s)};
 }
 /* របារវឌ្ឍនភាពលើកាត: TCP · Sew · Iron ពី Daily Report (តាម Line របស់កាត) · បើគ្មានរបាយការណ៍ប្រើ Cut/Sew ដើម */

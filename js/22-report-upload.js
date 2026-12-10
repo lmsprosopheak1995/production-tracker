@@ -417,10 +417,12 @@
     const P = ['cut', 'tcp', 'sew', 'iron', 'pack', 'rej', 'rem'].filter(k => rp.proc[k]);
     const BK = ['tcp', 'sew', 'iron'];
     /* ស្វែងរកក្រុម (Line) តែមួយ: បូកតែជួរដែល Line ត្រូវគ្នា · Plan យកពីតារាងចម្បង (Contract + Line) */
-    const isn = v => /^\d+(\.\d+)?$/.test(v), ln = e => String(e.l == null ? '' : e.l).trim();
+    const ln = e => String(e.l == null ? '' : e.l).trim();
+    /* Line ត្រូវគ្នា ទោះសរសេរ «7» · «07» · «Line 7» · «L7» · «7线» */
+    const nl = v => { const s = String(v == null ? '' : v).trim().toLowerCase(), m = /^(?:line|l|线|组|no\.?|#)?\s*0*(\d+(?:\.\d+)?)\s*(?:线|号|组)?$/.exec(s); return m ? String(+m[1]) : s; };
     const allL = [...new Set(['cut', 'tcp', 'sew', 'iron', 'pack', 'rej', 'rem'].flatMap(k => (rp.proc[k] || []).map(ln)))].filter(Boolean).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     const q = sg.trim().toLowerCase(), act = !!q;
-    const eqL = (l, x) => { const a = String(l == null ? '' : l).trim().toLowerCase(); return a === x || (isn(a) && isn(x) && N(a) === N(x)); };
+    const eqL = (l, x) => { const a = nl(l); return a !== '' && a === nl(x); };
     const exact = act && allL.some(l => eqL(l, q));
     const mt = e => !act || (exact ? eqL(e.l, q) : ln(e).toLowerCase().includes(q));
     const sv = (k, c) => act ? (rp.proc[k] || []).filter(e => mt(e) && (!c || e.c === c)).reduce((s, e) => s + N(e.t), 0) : sumT(rp, k, c);
