@@ -7,7 +7,7 @@
   const PR = [['cut', 'Cutting កាត់'], ['tcp', 'Take Cutting Piece'], ['sew', 'Sewing ដេរ'], ['iron', 'Ironing អ៊ុត'], ['pack', 'Packing វេចខ្ចប់'], ['rej', 'Reject ខូច'], ['rem', 'Remaining សល់']];
   const PN = Object.fromEntries(PR);
   const SZMAX = 9;
-  let ap = { sew: true, cut: false, size: true }, szRow = -1, szP = 'sew', szDlg = null, list = [], cur = null, saved = false, view = 'sum', fp = 'sew', fc = '', fl = '', dlg = null, fileEl = null, mTxt = '', mBad = false, mT = null;
+  let ap = { sew: true, cut: false, size: true }, szRow = -1, szP = 'sew', szDlg = null, list = [], cur = null, saved = false, view = 'sum', fp = 'sew', fc = '', fl = '', sg = '', dlg = null, fileEl = null, mTxt = '', mBad = false, mT = null;
 
   const N = v => +v || 0;
   const F = v => N(v).toLocaleString();
@@ -232,7 +232,7 @@
         const wb = XLSX.read(new Uint8Array(rd.result), { type: 'array' });
         const rp = build(wb, f.name);
         if (!rp) { say('មិនឃើញសន្លឹក Daily Report (Cutting / Sewing / Ironing ...) ក្នុង File នេះ', 1); return; }
-        cur = rp; saved = false; view = 'sum'; fc = ''; fl = '';
+        cur = rp; saved = false; view = 'sum'; fc = ''; fl = ''; sg = '';
         fp = rp.proc.sew ? 'sew' : Object.keys(rp.proc)[0];
         draw();
         const n = Object.values(rp.proc).reduce((s, a) => s + a.length, 0);
@@ -283,6 +283,7 @@
       else if (a === 'pick') fileEl.click();
       else if (a === 'save') save();
       else if (a === 'del') del();
+      else if (a === 'sgx') { sg = ''; draw(); }
       else if (a === 'fnew') fNew();
       else if (a === 'fmove') fMove();
       else if (a === 'fren') fRen();
@@ -294,13 +295,14 @@
     });
     dlg.addEventListener('change', e => {
       const t = e.target, f = t.dataset && t.dataset.f; if (!f) return;
-      if (f === 'open') { const x = list.find(r => r.id === t.value); if (x) { cur = x; saved = true; view = 'sum'; fc = fl = ''; fp = x.proc.sew ? 'sew' : Object.keys(x.proc)[0]; draw(); } }
+      if (f === 'open') { const x = list.find(r => r.id === t.value); if (x) { cur = x; saved = true; view = 'sum'; fc = fl = ''; sg = ''; fp = x.proc.sew ? 'sew' : Object.keys(x.proc)[0]; draw(); } }
       else if (f === 'folder') { ff = t.value; draw(); }
       else if (f === 'apsew') { ap.sew = t.checked; draw(); }
       else if (f === 'apcut') { ap.cut = t.checked; draw(); }
       else if (f === 'apsize') { ap.size = t.checked; draw(); }
       else if (f === 'col') { fc = t.value; draw(); }
       else if (f === 'line') { fl = t.value; draw(); }
+      else if (f === 'sg') { sg = t.value; draw(); }
       else if (f === 'proc') { fp = t.value; fl = ''; draw(); }
     });
   }
@@ -413,18 +415,32 @@
   /* ---------- ទិដ្ឋភាព ---------- */
   function vSum(rp) {
     const P = ['cut', 'tcp', 'sew', 'iron', 'pack', 'rej', 'rem'].filter(k => rp.proc[k]);
-    const hasE = rp.emb.send.length || rp.emb.recv.length;
-    const pT = planT(rp), card = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
-    /* Balance = Plan − ចំនួនពិត: វិជ្ជមាន (ក្រហម) = នៅខ្វះ · 0 ✓ = គ្រប់ · អវិជ្ជមាន (បៃតង) = លើស Plan */
     const BK = ['tcp', 'sew', 'iron'];
+    /* ស្វែងរកក្រុម (Line) តែមួយ: បូកតែជួរដែល Line ត្រូវគ្នា · Plan យកពីតារាងចម្បង (Contract + Line) */
+    const isn = v => /^\d+(\.\d+)?$/.test(v), ln = e => String(e.l == null ? '' : e.l).trim();
+    const allL = [...new Set(['cut', 'tcp', 'sew', 'iron', 'pack', 'rej', 'rem'].flatMap(k => (rp.proc[k] || []).map(ln)))].filter(Boolean).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const q = sg.trim().toLowerCase(), act = !!q;
+    const eqL = (l, x) => { const a = String(l == null ? '' : l).trim().toLowerCase(); return a === x || (isn(a) && isn(x) && N(a) === N(x)); };
+    const exact = act && allL.some(l => eqL(l, q));
+    const mt = e => !act || (exact ? eqL(e.l, q) : ln(e).toLowerCase().includes(q));
+    const sv = (k, c) => act ? (rp.proc[k] || []).filter(e => mt(e) && (!c || e.c === c)).reduce((s, e) => s + N(e.t), 0) : sumT(rp, k, c);
+    const lp = act && exact ? (typeof rows !== 'undefined' ? rows : []).filter(r => String(r.ut || '').trim().toLowerCase() === String(rp.contract || '').trim().toLowerCase() && eqL(r.line, q)).reduce((s, r) => s + N(r.plan), 0) : 0;
+    const hasE = !act && (rp.emb.send.length || rp.emb.recv.length);
+    const pT = act ? lp : planT(rp), card = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
+    /* Balance = Plan − ចំនួនពិត: វិជ្ជមាន (ក្រហម) = នៅខ្វះ · 0 ✓ = គ្រប់ · អវិជ្ជមាន (បៃតង) = លើស Plan */
     const balS = (v, plan) => { if (!plan) return '–'; const b = plan - v; return `<span style="font-weight:600;color:${b > 0 ? 'var(--bad,#c62828)' : 'var(--ok,#2e7d32)'}"${b < 0 ? ' title="លើស Plan"' : b > 0 ? ' title="នៅខ្វះ"' : ''}>${F(b)}${b === 0 ? ' ✓' : ''}</span>`; };
-    const cards = '<div class="sum">' + card(F(pT), 'Order Plan សរុប') + ['cut', 'tcp', 'sew', 'iron', 'pack'].filter(k => rp.proc[k]).map(k => { const v = sumT(rp, k); return card(F(v) + ' · ' + pctS(v, pT), PN[k] + (BK.includes(k) ? ' · Balance ' + balS(v, pT) : '')); }).join('') + '</div>';
-    const line = (label, c, plan, tot) => `<tr${tot ? ' style="font-weight:700"' : ''}><td class="l" title="${E(c || '')}">${E(label)}</td><td>${F(plan)}</td>` +
-      P.map(k => { const v = sumT(rp, k, c), rv = sumP(rp, k, c), mis = c && rp.tot && rp.tot[k] && c in rp.tot[k] && v !== rv; const pc = ['rej', 'rem'].includes(k) ? '' : `<small class="rp-p"> ${pctS(v, plan)}</small>`; return `<td${mis ? ` title="${E('ផលបូកជួរ ' + F(rv) + ' ≠ សរុបសន្លឹក ' + F(v))}"` : ''}>${F(v)}${pc}${mis ? ' <span style="color:var(--bad)">⚠</span>' : ''}</td>` + (BK.includes(k) ? `<td>${balS(v, plan)}</td>` : ''); }).join('') +
-      (hasE ? `<td>${F(sumE(rp, 'send', c))}</td><td>${F(sumE(rp, 'recv', c))}</td>` : '') + '</tr>';
+    const bar = '<div class="rp-bar"><label>ក្រុម / Line <input type="search" data-f="sg" list="rp_sgl" value="' + E(sg) + '" placeholder="ស្វែងរកក្រុម..." style="width:170px"></label><datalist id="rp_sgl">' + allL.map(l => `<option value="${E(l)}">`).join('') + '</datalist>' +
+      (act ? '<button type="button" data-a="sgx">✕ បង្ហាញទាំងអស់</button><span class="rp-hint">កំពុងបង្ហាញតែ ' + (exact ? 'ក្រុម <b>' + E(sg.trim()) + '</b>' : 'ក្រុមដែលមាន «' + E(sg.trim()) + '»') + ' · ចំនួនបូកពីជួរ Line នោះ' + (exact ? (lp ? ' · Plan ពីតារាងចម្បង' : ' · រកមិនឃើញ Plan ក្នុងតារាងចម្បង') : '') + '</span>' : '') + '</div>';
+    const cards = '<div class="sum">' + card(pT ? F(pT) : '–', act ? 'Order Plan · ក្រុមនេះ' : 'Order Plan សរុប') + ['cut', 'tcp', 'sew', 'iron', 'pack'].filter(k => rp.proc[k]).map(k => { const v = sv(k); return card(F(v) + (pT ? ' · ' + pctS(v, pT) : ''), PN[k] + (BK.includes(k) && pT ? ' · Balance ' + balS(v, pT) : '')); }).join('') + '</div>';
+    const line = (label, c, plan, tot) => { const pl = act && !tot ? 0 : plan; return `<tr${tot ? ' style="font-weight:700"' : ''}><td class="l" title="${E(c || '')}">${E(label)}</td><td>${pl ? F(pl) : (act ? '–' : F(pl))}</td>` +
+      P.map(k => { const v = sv(k, c), rv = act ? v : sumP(rp, k, c), mis = !act && c && rp.tot && rp.tot[k] && c in rp.tot[k] && v !== rv; const pc = ['rej', 'rem'].includes(k) || (act && !pl) ? '' : `<small class="rp-p"> ${pctS(v, pl)}</small>`; return `<td${mis ? ` title="${E('ផលបូកជួរ ' + F(rv) + ' ≠ សរុបសន្លឹក ' + F(v))}"` : ''}>${F(v)}${pc}${mis ? ' <span style="color:var(--bad)">⚠</span>' : ''}</td>` + (BK.includes(k) ? `<td>${balS(v, pl)}</td>` : ''); }).join('') +
+      (hasE ? `<td>${F(sumE(rp, 'send', c))}</td><td>${F(sumE(rp, 'recv', c))}</td>` : '') + '</tr>'; };
     const hd = '<th class="l">Color</th><th>Plan</th>' + P.map(k => `<th>${E(PN[k])}</th>` + (BK.includes(k) ? '<th>Balance</th>' : '')).join('') + (hasE ? '<th>ប៉ាក់/ព្រីន ផ្ញើ</th><th>ទទួល</th>' : '');
-    return cards + tbl(hd, rp.col.map(c => line(short(c.color), c.color, c.planT)).join('') + line('សរុប', null, pT, 1));
+    const cs = act ? rp.col.filter(c => P.some(k => sv(k, c.color))) : rp.col;
+    const body = cs.length || !act ? cs.map(c => line(short(c.color), c.color, c.planT)).join('') + line('សរុប', null, pT, 1) : '<tr><td colspan="30" class="rp-empty">រកមិនឃើញក្រុម «' + E(sg.trim()) + '» ក្នុងរបាយការណ៍នេះ</td></tr>';
+    return bar + cards + tbl(hd, body);
   }
+
   function vDaily(rp) {
     const P = ['cut', 'tcp', 'sew', 'iron', 'pack', 'rej'].filter(k => rp.proc[k]);
     const m = new Map();
