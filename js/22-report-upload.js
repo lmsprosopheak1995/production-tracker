@@ -415,11 +415,14 @@
     const P = ['cut', 'tcp', 'sew', 'iron', 'pack', 'rej', 'rem'].filter(k => rp.proc[k]);
     const hasE = rp.emb.send.length || rp.emb.recv.length;
     const pT = planT(rp), card = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
-    const cards = '<div class="sum">' + card(F(pT), 'Order Plan សរុប') + ['cut', 'tcp', 'sew', 'iron', 'pack'].filter(k => rp.proc[k]).map(k => { const v = sumT(rp, k); return card(F(v) + ' · ' + pctS(v, pT), PN[k]); }).join('') + '</div>';
+    /* Balance = ចំនួនពិត − Plan (ដូចជួរ «差数 Balance» ក្នុង Excel): ក្រហម = ខ្វះ · បៃតង = លើស/គ្រប់ */
+    const BK = ['tcp', 'sew', 'iron'];
+    const balS = (v, plan) => { if (!plan) return '–'; const b = v - plan; return `<span style="font-weight:600;color:${b < 0 ? 'var(--bad,#c62828)' : 'var(--ok,#2e7d32)'}">${b > 0 ? '+' : ''}${F(b)}${b === 0 ? ' ✓' : ''}</span>`; };
+    const cards = '<div class="sum">' + card(F(pT), 'Order Plan សរុប') + ['cut', 'tcp', 'sew', 'iron', 'pack'].filter(k => rp.proc[k]).map(k => { const v = sumT(rp, k); return card(F(v) + ' · ' + pctS(v, pT), PN[k] + (BK.includes(k) ? ' · Balance ' + balS(v, pT) : '')); }).join('') + '</div>';
     const line = (label, c, plan, tot) => `<tr${tot ? ' style="font-weight:700"' : ''}><td class="l" title="${E(c || '')}">${E(label)}</td><td>${F(plan)}</td>` +
-      P.map(k => { const v = sumT(rp, k, c), rv = sumP(rp, k, c), mis = c && rp.tot && rp.tot[k] && c in rp.tot[k] && v !== rv; const pc = ['rej', 'rem'].includes(k) ? '' : `<small class="rp-p"> ${pctS(v, plan)}</small>`; return `<td${mis ? ` title="${E('ផលបូកជួរ ' + F(rv) + ' ≠ សរុបសន្លឹក ' + F(v))}"` : ''}>${F(v)}${pc}${mis ? ' <span style="color:var(--bad)">⚠</span>' : ''}</td>`; }).join('') +
+      P.map(k => { const v = sumT(rp, k, c), rv = sumP(rp, k, c), mis = c && rp.tot && rp.tot[k] && c in rp.tot[k] && v !== rv; const pc = ['rej', 'rem'].includes(k) ? '' : `<small class="rp-p"> ${pctS(v, plan)}</small>`; return `<td${mis ? ` title="${E('ផលបូកជួរ ' + F(rv) + ' ≠ សរុបសន្លឹក ' + F(v))}"` : ''}>${F(v)}${pc}${mis ? ' <span style="color:var(--bad)">⚠</span>' : ''}</td>` + (BK.includes(k) ? `<td>${balS(v, plan)}</td>` : ''); }).join('') +
       (hasE ? `<td>${F(sumE(rp, 'send', c))}</td><td>${F(sumE(rp, 'recv', c))}</td>` : '') + '</tr>';
-    const hd = '<th class="l">Color</th><th>Plan</th>' + P.map(k => `<th>${E(PN[k])}</th>`).join('') + (hasE ? '<th>ប៉ាក់/ព្រីន ផ្ញើ</th><th>ទទួល</th>' : '');
+    const hd = '<th class="l">Color</th><th>Plan</th>' + P.map(k => `<th>${E(PN[k])}</th>` + (BK.includes(k) ? '<th>Balance</th>' : '')).join('') + (hasE ? '<th>ប៉ាក់/ព្រីន ផ្ញើ</th><th>ទទួល</th>' : '');
     return cards + tbl(hd, rp.col.map(c => line(short(c.color), c.color, c.planT)).join('') + line('សរុប', null, pT, 1));
   }
   function vDaily(rp) {
