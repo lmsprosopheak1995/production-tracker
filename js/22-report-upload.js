@@ -7,7 +7,7 @@
   const PR = [['cut', 'Cutting កាត់'], ['tcp', 'Take Cutting Piece'], ['sew', 'Sewing ដេរ'], ['iron', 'Ironing អ៊ុត'], ['pack', 'Packing វេចខ្ចប់'], ['rej', 'Reject ខូច'], ['rem', 'Remaining សល់']];
   const PN = Object.fromEntries(PR);
   const SZMAX = 9;
-  let ap = { sew: true, cut: false, size: true }, szRow = -1, szP = 'sew', szDlg = null, list = [], cur = null, saved = false, view = 'sum', fp = 'sew', fc = '', fl = '', sg = '', dlg = null, fileEl = null, mTxt = '', mBad = false, mT = null;
+  let ap = { sew: true, cut: false, size: true }, szRow = -1, szP = 'sew', szDlg = null, list = [], cur = null, saved = false, view = 'sum', fp = 'sew', fc = '', fl = '', sg = '', gm = 'line', dlg = null, fileEl = null, mTxt = '', mBad = false, mT = null;
 
   const N = v => +v || 0;
   const F = v => N(v).toLocaleString();
@@ -292,6 +292,7 @@
       else if (a === 'apply') applyRows();
       else if (a === 'sz') window.rptSize(+t.dataset.i);
       else if (a === 'v') { view = t.dataset.v; draw(); }
+      else if (a === 'gm') { gm = t.dataset.v; draw(); }
     });
     dlg.addEventListener('change', e => {
       const t = e.target, f = t.dataset && t.dataset.f; if (!f) return;
@@ -395,7 +396,7 @@
       card(ds.length ? fd(ds[0]) + ' → ' + fd(ds[ds.length - 1]) : '', 'ថ្ងៃទិន្នន័យ') + card(rp.upd ? fd(rp.upd) : '', 'Update (Excel)') + card(rp.file, 'File') + '</div>';
   }
   function tabs(rp) {
-    const T = [['sum', 'សង្ខេប'], ['daily', 'តាមថ្ងៃ'], ['line', 'តាម Line'], ['det', 'រាយលម្អិត'], ['size', 'តាម Size']];
+    const T = [['sum', 'សង្ខេប'], ['daily', 'តាមថ្ងៃ'], ['line', 'តាម Line'], ['grp', 'ក្រុម × ពណ៌'], ['det', 'រាយលម្អិត'], ['size', 'តាម Size']];
     if (rp.emb.send.length || rp.emb.recv.length) T.push(['emb', 'ប៉ាក់ / ព្រីន']);
     T.push(['cmp', 'ប្រៀបធៀបតារាង Contract']);
     return '<div class="rp-bar">' + T.map(([k, n]) => `<button type="button" class="${view === k ? 'p' : ''}" data-a="v" data-v="${k}">${n}</button>`).join('') + '</div>';
@@ -459,6 +460,59 @@
     const ls = [...m.keys()].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true })), tot = {};
     const bd = ls.map(l => `<tr><td class="l">Line ${E(l)}</td>${P.map(k => { const v = m.get(l)[k] || 0; tot[k] = (tot[k] || 0) + v; return `<td>${v ? F(v) : '–'}</td>`; }).join('')}</tr>`).join('');
     return filt(rp, { c: 1 }) + tbl('<th class="l">Line</th>' + P.map(k => `<th>${E(PN[k])}</th>`).join(''), bd + `<tr style="font-weight:700"><td class="l">សរុប</td>${P.map(k => `<td>${F(tot[k])}</td>`).join('')}</tr>`);
+  }
+  /* ក្រុម (Line) × ពណ៌: Contract មួយធ្វើច្រើនក្រុម · ពណ៌មួយធ្វើច្រើនក្រុម → ឃើញថាក្រុមណា TCP / Sew / Iron បានប៉ុន្មាន */
+  const nlL = v => { const s = String(v == null ? '' : v).trim().toLowerCase(), m = /^(?:line|l|线|组|no\.?|#)?\s*0*(\d+(?:\.\d+)?)\s*(?:线|号|组)?$/.exec(s); return m ? String(+m[1]) : s; };
+  const balX = (v, plan) => { if (!plan) return '–'; const b = plan - v; return `<span style="font-weight:600;color:${b > 0 ? 'var(--bad,#c62828)' : 'var(--ok,#2e7d32)'}"${b < 0 ? ' title="លើស Plan"' : b > 0 ? ' title="នៅខ្វះ"' : ''}>${F(b)}${b === 0 ? ' ✓' : ''}</span>`; };
+  function vGrp(rp) {
+    const S3 = ['tcp', 'sew', 'iron'].filter(k => rp.proc[k] && rp.proc[k].length);
+    const lab = e => String(e.l == null ? '' : e.l).trim() || '–', key = e => nlL(lab(e));
+    const q = sg.trim().toLowerCase(), act = !!q;
+    /* line -> color -> {tcp,sew,iron} */
+    const M = new Map(), names = new Map();
+    S3.forEach(k => rp.proc[k].forEach(e => {
+      const lk = key(e); if (!names.has(lk)) names.set(lk, lab(e));
+      if (!M.has(lk)) M.set(lk, new Map());
+      const cm = M.get(lk), c = e.c || '–'; if (!cm.has(c)) cm.set(c, {});
+      cm.get(c)[k] = (cm.get(c)[k] || 0) + N(e.t);
+    }));
+    const sortL = (a, b) => String(names.get(a)).localeCompare(String(names.get(b)), undefined, { numeric: true });
+    let LK = [...M.keys()].sort(sortL);
+    const exact = act && LK.some(l => l === nlL(q));
+    if (act) LK = LK.filter(l => (exact ? l === nlL(q) : String(names.get(l)).toLowerCase().includes(q)));
+    const lPlan = lk => (typeof rows !== 'undefined' ? rows : []).filter(r => String(r.ut || '').trim().toLowerCase() === String(rp.contract || '').trim().toLowerCase() && nlL(r.line) === lk).reduce((s, r) => s + N(r.plan), 0);
+    const cPlan = c => (rp.col.find(x => x.color === c) || {}).planT || 0;
+    const sumC = (cm, k) => [...cm.values()].reduce((s, o) => s + (o[k] || 0), 0);
+    const hd = `<th class="l">${gm === 'line' ? 'ក្រុម / ពណ៌' : 'ពណ៌ / ក្រុម'}</th><th>Plan</th>` + S3.map(k => `<th>${E(PN[k])}</th><th>Balance</th>`).join('');
+    const hrow = (label, plan, get) => `<tr style="background:rgba(37,99,235,.09);font-weight:700"><td class="l">${label}</td><td>${plan ? F(plan) : '–'}</td>` + S3.map(k => { const v = get(k); return `<td>${F(v)}</td><td>${balX(v, plan)}</td>`; }).join('') + '</tr>';
+    const crow = (label, get, title) => `<tr><td class="l" style="padding-left:20px" title="${E(title || label)}">${E(label)}</td><td>–</td>` + S3.map(k => `<td>${get(k) ? F(get(k)) : '–'}</td><td>–</td>`).join('') + '</tr>';
+    const tot = {}; S3.forEach(k => { tot[k] = 0; });
+    let body = '';
+    if (gm === 'line') {
+      LK.forEach(lk => {
+        const cm = M.get(lk), cs = [...cm.keys()].sort((a, b) => ((cm.get(b).tcp || 0) + (cm.get(b).sew || 0)) - ((cm.get(a).tcp || 0) + (cm.get(a).sew || 0)));
+        S3.forEach(k => { tot[k] += sumC(cm, k); });
+        body += hrow('ក្រុម / Line ' + E(names.get(lk)) + ' · ' + cm.size + ' ពណ៌', lPlan(lk), k => sumC(cm, k));
+        cs.forEach(c => { body += crow(short(c), k => cm.get(c)[k] || 0, c); });
+      });
+    } else {
+      const byC = new Map();
+      LK.forEach(lk => M.get(lk).forEach((o, c) => { if (!byC.has(c)) byC.set(c, new Map()); byC.get(c).set(lk, o); }));
+      [...byC.keys()].sort((a, b) => String(a).localeCompare(String(b))).forEach(c => {
+        const lm = byC.get(c), ls = [...lm.keys()].sort(sortL);
+        S3.forEach(k => { tot[k] += ls.reduce((s, l) => s + (lm.get(l)[k] || 0), 0); });
+        body += hrow(E(short(c)) + ' · ' + ls.length + ' ក្រុម', act ? 0 : cPlan(c), k => ls.reduce((s, l) => s + (lm.get(l)[k] || 0), 0));
+        ls.forEach(l => { body += crow('ក្រុម ' + names.get(l), k => lm.get(l)[k] || 0); });
+      });
+    }
+    const tp = act ? (gm === 'line' ? LK.reduce((s, l) => s + lPlan(l), 0) : 0) : planT(rp);
+    body += `<tr style="font-weight:700"><td class="l">សរុប</td><td>${tp ? F(tp) : '–'}</td>` + S3.map(k => `<td>${F(tot[k])}</td><td>${balX(tot[k], tp)}</td>`).join('') + '</tr>';
+    const allL = [...M.keys()].sort(sortL).map(l => names.get(l));
+    const btn = (v, t) => `<button type="button" class="${gm === v ? 'p' : ''}" data-a="gm" data-v="${v}">${t}</button>`;
+    const bar = '<div class="rp-bar">' + btn('line', 'ក្រុមជាមេ') + btn('color', 'ពណ៌ជាមេ') + '<label>ក្រុម <input type="search" data-f="sg" list="rp_sgl2" value="' + E(sg) + '" placeholder="ស្វែងរកក្រុម..." style="width:150px"></label><datalist id="rp_sgl2">' + allL.map(l => `<option value="${E(l)}">`).join('') + '</datalist>' +
+      (act ? '<button type="button" data-a="sgx">✕ បង្ហាញទាំងអស់</button>' : '') +
+      '<span class="rp-hint">Plan របស់ក្រុមយកពីតារាងចម្បង (Contract + Line) · ជួរពណ៌បង្ហាញតែចំនួន</span></div>';
+    return bar + (LK.length ? tbl(hd, body) : '<div class="rp-empty">' + (act ? 'រកមិនឃើញក្រុម «' + E(sg.trim()) + '»' : 'គ្មានទិន្នន័យ TCP / Sewing / Ironing') + '</div>');
   }
   function vDet(rp) {
     const a = (rp.proc[fp] || []).filter(e => (!fc || e.c === fc) && (!fl || e.l === fl));
@@ -564,7 +618,7 @@
     if (!cur) h += '<div class="rp-empty"><div style="font-size:2rem">📥</div><b>ចុច «⬆ Upload Excel» ឬអូស File មកទីនេះ</b><br>File Daily Report ដែលមានសន្លឹក Cutting · Take Cutting Piece · Sewing · Ironing · Packing<br><small>ទិន្នន័យនឹងមិនជាន់ទិន្នន័យ Contract ក្នុងតារាងទេ</small></div>';
     else {
       h += head(cur) + tabs(cur);
-      const V = { sum: vSum, daily: vDaily, line: vLine, det: vDet, size: vSize, emb: vEmb, cmp: vCmp };
+      const V = { sum: vSum, daily: vDaily, line: vLine, grp: vGrp, det: vDet, size: vSize, emb: vEmb, cmp: vCmp };
       h += (V[view] || vSum)(cur);
     }
     b.innerHTML = h;
