@@ -164,12 +164,12 @@
   const sumE = (rp, d, c) => (rp.emb[d] || []).reduce((s, e) => s + (!c || e.c === c ? e.t : 0), 0);
   /* 👁 មើលថ្ងៃ: TCP / Sew / Iron ធ្វើថ្ងៃណាខ្លះ (តាមពណ៌ និងក្រុម) */
   const eyeB = (k, c, l) => `<button type="button" class="rp-eye" data-a="eye" data-k="${k}" data-c="${E(c || '')}" data-l="${E(l || '')}" title="មើលថ្ងៃ ${E(PN[k])}" style="border:0;background:transparent;cursor:pointer;padding:0 0 0 4px;opacity:.75;font-size:.85em;min-height:0">👁</button>`;
-  function eyeDates(k, c, l) {
-    const rp = cur; if (!rp) return;
+  function eyeDates(k, c, l, rpA) {
+    const rp = rpA || cur; if (!rp) return;
     const K3 = ['tcp', 'sew', 'iron'], lb = e => String(e.l == null ? '' : e.l).trim();
     let pred = () => true, scope = 'គ្រប់ក្រុម';
     if (l) { const x = nlL(l); pred = e => nlL(e.l) === x; scope = 'ក្រុម ' + l; }
-    else if (sg.trim()) {
+    else if (!rpA && sg.trim()) {
       const q = sg.trim().toLowerCase(), lines = [...new Set(K3.flatMap(st => (rp.proc[st] || []).map(lb)))].filter(Boolean), ex = lines.some(x => nlL(x) === nlL(q));
       pred = e => (ex ? nlL(e.l) === nlL(q) : lines.includes(lb(e)) && lb(e).toLowerCase().includes(q));
       scope = 'ក្រុម ' + sg.trim();
@@ -179,12 +179,20 @@
     const m = new Map();
     A.forEach(e => { const o = m.get(e.d) || { q: 0, p: new Map() }; o.q += N(e.t); const pk = (lb(e) || '–') + '|' + (e.c || '–'); o.p.set(pk, (o.p.get(pk) || 0) + N(e.t)); m.set(e.d, o); });
     const D = [...m.keys()].sort(), tot = D.reduce((s2, d) => s2 + m.get(d).q, 0);
-    const title = PN[k] + ' · ' + (c ? short(c) : 'គ្រប់ពណ៌') + ' · ' + scope;
+    const title = (rpA ? (rp.contract || '') + ' · ' + (rp.style || '') + ' · ' : '') + PN[k] + ' · ' + (c ? short(c) : 'គ្រប់ពណ៌') + ' · ' + scope;
     if (!D.length) { uiAlert('គ្មានថ្ងៃដែលបានធ្វើ ' + PN[k] + ' សម្រាប់ជម្រើសនេះ', { title }); return; }
     const rowsH = D.map(d => { const o = m.get(d); return `<tr><td class="l">${E(fd(d))}</td><td><b>${F(o.q)}</b></td><td class="l" style="color:var(--mut,#6b7280)">${multi ? [...o.p.entries()].map(([pk, q]) => { const [ll, cc] = pk.split('|'); return E('Line ' + ll + ' · ' + short(cc) + ' ' + F(q)); }).join('<br>') : '–'}</td></tr>`; }).join('');
-    const html = `<div style="margin-bottom:6px">សរុប <b>${F(tot)}</b> · <b>${D.length}</b> ថ្ងៃ · ពី <b>${E(fd(D[0]))}</b> ដល់ <b>${E(fd(D[D.length - 1]))}</b></div><table><thead><tr><th class="l">ថ្ងៃ</th><th>ចំនួន</th><th class="l">${multi ? 'ក្រុម · ពណ៌' : ''}</th></tr></thead><tbody>${rowsH}</tbody></table>`;
+    const shT = !l && !c && rp.tot && rp.tot[k] ? Object.values(rp.tot[k]).reduce((s2, x) => s2 + N(x), 0) : 0;
+    const html = `<div style="margin-bottom:6px">សរុប <b>${F(tot)}</b>${shT && shT !== tot ? ` <span style="color:var(--mut,#6b7280)">(សរុបក្បាលសន្លឹក ${F(shT)})</span>` : ''} · <b>${D.length}</b> ថ្ងៃ · ពី <b>${E(fd(D[0]))}</b> ដល់ <b>${E(fd(D[D.length - 1]))}</b></div><table><thead><tr><th class="l">ថ្ងៃ</th><th>ចំនួន</th><th class="l">${multi ? 'ក្រុម · ពណ៌' : ''}</th></tr></thead><tbody>${rowsH}</tbody></table>`;
     uiAlert('ថ្ងៃដែលបានធ្វើ ' + PN[k] + ':', { title, html, ok: 'បិទ' });
   }
+  /* 👁 លើកាតផលិតកម្ម (ហៅពី 14-feature-filters-cards.js) */
+  window.rptEye = (k, rid, l) => {
+    let a = []; try { a = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { a = []; }
+    const id = decodeURIComponent(rid || ''), rp = (Array.isArray(a) ? a : []).find(x => x && x.id === id);
+    if (!rp) { uiAlert('រកមិនឃើញរបាយការណ៍ (ប្រហែលត្រូវបានលុប)'); return; }
+    eyeDates(k, '', decodeURIComponent(l || ''), rp);
+  };
   /* សរុបតាមសន្លឹក (បើមាន) ជំនួសការបូកជួរ · បើអត់មានប្រើការបូកជួរ */
   const sumT = (rp, k, c) => {
     const t = rp.tot && rp.tot[k];
