@@ -162,6 +162,29 @@
   /* ---------- ផលបូក ---------- */
   const sumP = (rp, p, c) => (rp.proc[p] || []).reduce((s, e) => s + (!c || e.c === c ? e.t : 0), 0);
   const sumE = (rp, d, c) => (rp.emb[d] || []).reduce((s, e) => s + (!c || e.c === c ? e.t : 0), 0);
+  /* 👁 មើលថ្ងៃ: TCP / Sew / Iron ធ្វើថ្ងៃណាខ្លះ (តាមពណ៌ និងក្រុម) */
+  const eyeB = (k, c, l) => `<button type="button" class="rp-eye" data-a="eye" data-k="${k}" data-c="${E(c || '')}" data-l="${E(l || '')}" title="មើលថ្ងៃ ${E(PN[k])}" style="border:0;background:transparent;cursor:pointer;padding:0 0 0 4px;opacity:.75;font-size:.85em;min-height:0">👁</button>`;
+  function eyeDates(k, c, l) {
+    const rp = cur; if (!rp) return;
+    const K3 = ['tcp', 'sew', 'iron'], lb = e => String(e.l == null ? '' : e.l).trim();
+    let pred = () => true, scope = 'គ្រប់ក្រុម';
+    if (l) { const x = nlL(l); pred = e => nlL(e.l) === x; scope = 'ក្រុម ' + l; }
+    else if (sg.trim()) {
+      const q = sg.trim().toLowerCase(), lines = [...new Set(K3.flatMap(st => (rp.proc[st] || []).map(lb)))].filter(Boolean), ex = lines.some(x => nlL(x) === nlL(q));
+      pred = e => (ex ? nlL(e.l) === nlL(q) : lines.includes(lb(e)) && lb(e).toLowerCase().includes(q));
+      scope = 'ក្រុម ' + sg.trim();
+    }
+    const A = (rp.proc[k] || []).filter(e => (!c || e.c === c) && pred(e) && e.d);
+    const multi = new Set(A.map(e => nlL(e.l) + '|' + e.c)).size > 1;
+    const m = new Map();
+    A.forEach(e => { const o = m.get(e.d) || { q: 0, p: new Map() }; o.q += N(e.t); const pk = (lb(e) || '–') + '|' + (e.c || '–'); o.p.set(pk, (o.p.get(pk) || 0) + N(e.t)); m.set(e.d, o); });
+    const D = [...m.keys()].sort(), tot = D.reduce((s2, d) => s2 + m.get(d).q, 0);
+    const title = PN[k] + ' · ' + (c ? short(c) : 'គ្រប់ពណ៌') + ' · ' + scope;
+    if (!D.length) { uiAlert('គ្មានថ្ងៃដែលបានធ្វើ ' + PN[k] + ' សម្រាប់ជម្រើសនេះ', { title }); return; }
+    const rowsH = D.map(d => { const o = m.get(d); return `<tr><td class="l">${E(fd(d))}</td><td><b>${F(o.q)}</b></td><td class="l" style="color:var(--mut,#6b7280)">${multi ? [...o.p.entries()].map(([pk, q]) => { const [ll, cc] = pk.split('|'); return E('Line ' + ll + ' · ' + short(cc) + ' ' + F(q)); }).join('<br>') : '–'}</td></tr>`; }).join('');
+    const html = `<div style="margin-bottom:6px">សរុប <b>${F(tot)}</b> · <b>${D.length}</b> ថ្ងៃ · ពី <b>${E(fd(D[0]))}</b> ដល់ <b>${E(fd(D[D.length - 1]))}</b></div><table><thead><tr><th class="l">ថ្ងៃ</th><th>ចំនួន</th><th class="l">${multi ? 'ក្រុម · ពណ៌' : ''}</th></tr></thead><tbody>${rowsH}</tbody></table>`;
+    uiAlert('ថ្ងៃដែលបានធ្វើ ' + PN[k] + ':', { title, html, ok: 'បិទ' });
+  }
   /* សរុបតាមសន្លឹក (បើមាន) ជំនួសការបូកជួរ · បើអត់មានប្រើការបូកជួរ */
   const sumT = (rp, k, c) => {
     const t = rp.tot && rp.tot[k];
@@ -285,6 +308,7 @@
       else if (a === 'del') del();
       else if (a === 'sgx') { sg = ''; draw(); }
       else if (a === 'sgset') { sg = t.dataset.v; draw(); }
+      else if (a === 'eye') eyeDates(t.dataset.k, t.dataset.c, t.dataset.l);
       else if (a === 'fnew') fNew();
       else if (a === 'fmove') fMove();
       else if (a === 'fren') fRen();
@@ -445,9 +469,9 @@
       (allL.length ? '<span class="rp-hint">ក្រុមដែលបានធ្វើ <b>' + allL.length + '</b> · TCP <b>' + cntG('tcp') + '</b> ក្រុម · Sew <b>' + cntG('sew') + '</b> ក្រុម · Iron <b>' + cntG('iron') + '</b> ក្រុម</span>' : '<span class="rp-hint">មិនទាន់មានក្រុមណាធ្វើ (TCP/Sew/Iron)</span>') +
       (allL.length ? '<div style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + allL.map(l => `<button type="button" data-a="sgset" data-v="${E(l)}" class="${act && exact && eqL(l, q) ? 'p' : ''}" title="${E(lblL(l) + (SS[l].tcp || SS[l].sew ? '' : ' — មាន Iron តែគ្មាន TCP/Sew ក្នុងក្រុមនេះ (ឈ្មោះក្រុមក្នុងសន្លឹកអាចខុសគ្នា)'))}" style="padding:3px 10px;min-height:0">${SS[l].tcp || SS[l].sew ? '' : '⚠ '}<b>${E(l)}</b>${['tcp', 'sew', 'iron'].filter(k => SS[l][k]).map(k => ' · ' + SN[k] + ' ' + F(SS[l][k])).join('')}</button>`).join('') + '</div>' : '') +
       (act ? '<button type="button" data-a="sgx">✕ បង្ហាញទាំងអស់</button><span class="rp-hint">កំពុងបង្ហាញតែ ' + (exact ? 'ក្រុម <b>' + E(sg.trim()) + '</b>' : 'ក្រុមដែលមាន «' + E(sg.trim()) + '»') + ' · ចំនួនបូកពីជួរ Line នោះ' + (exact ? (lp ? ' · Plan ពីតារាងចម្បង' : ' · រកមិនឃើញ Plan ក្នុងតារាងចម្បង') : '') + '</span>' : '') + '</div>';
-    const cards = '<div class="sum">' + card(pT ? F(pT) : '–', act ? 'Order Plan · ក្រុមនេះ' : 'Order Plan សរុប') + (act ? KEY3 : ['cut', 'tcp', 'sew', 'iron', 'pack']).filter(k => rp.proc[k]).map(k => { const v = sv(k); return card(F(v) + (pT ? ' · ' + pctS(v, pT) : ''), PN[k] + (BK.includes(k) && pT ? ' · Balance ' + balS(v, pT) : '')); }).join('') + '</div>';
+    const cards = '<div class="sum">' + card(pT ? F(pT) : '–', act ? 'Order Plan · ក្រុមនេះ' : 'Order Plan សរុប') + (act ? KEY3 : ['cut', 'tcp', 'sew', 'iron', 'pack']).filter(k => rp.proc[k]).map(k => { const v = sv(k); return card(F(v) + (pT ? ' · ' + pctS(v, pT) : ''), PN[k] + (BK.includes(k) && pT ? ' · Balance ' + balS(v, pT) : '') + (KEY3.includes(k) && v > 0 ? eyeB(k, '') : '')); }).join('') + '</div>';
     const line = (label, c, plan, tot) => { const pl = act && !tot ? 0 : plan; return `<tr${tot ? ' style="font-weight:700"' : ''}><td class="l" title="${E(c || '')}">${E(label)}</td><td>${pl ? F(pl) : (act ? '–' : F(pl))}</td>` +
-      P.map(k => { if (act && !KEY3.includes(k)) return '<td class="rp-p">–</td>'; const v = sv(k, c), rv = act ? v : sumP(rp, k, c), mis = !act && c && rp.tot && rp.tot[k] && c in rp.tot[k] && N(rp.tot[k][c]) !== rv; const pc = ['rej', 'rem'].includes(k) || (act && !pl) ? '' : `<small class="rp-p"> ${pctS(v, pl)}</small>`; return `<td${mis ? ` title="${E('ផលបូកជួរ ' + F(rv) + ' ≠ សរុបសន្លឹក ' + F(rp.tot[k][c]) + (rp.tot[k][c] < rv ? ' (សរុបសន្លឹកតូចជាងជួរ → ប្រើផលបូកជួរ)' : ''))}"` : ''}>${F(v)}${pc}${mis ? ' <span style="color:var(--bad)">⚠</span>' : ''}</td>` + (BK.includes(k) ? `<td>${balS(v, pl)}</td>` : ''); }).join('') +
+      P.map(k => { if (act && !KEY3.includes(k)) return '<td class="rp-p">–</td>'; const v = sv(k, c), rv = act ? v : sumP(rp, k, c), mis = !act && c && rp.tot && rp.tot[k] && c in rp.tot[k] && N(rp.tot[k][c]) !== rv; const pc = ['rej', 'rem'].includes(k) || (act && !pl) ? '' : `<small class="rp-p"> ${pctS(v, pl)}</small>`; return `<td${mis ? ` title="${E('ផលបូកជួរ ' + F(rv) + ' ≠ សរុបសន្លឹក ' + F(rp.tot[k][c]) + (rp.tot[k][c] < rv ? ' (សរុបសន្លឹកតូចជាងជួរ → ប្រើផលបូកជួរ)' : ''))}"` : ''}>${F(v)}${pc}${mis ? ' <span style="color:var(--bad)">⚠</span>' : ''}${KEY3.includes(k) && v > 0 ? eyeB(k, c) : ''}</td>` + (BK.includes(k) ? `<td>${balS(v, pl)}</td>` : ''); }).join('') +
       (hasE ? `<td>${F(sumE(rp, 'send', c))}</td><td>${F(sumE(rp, 'recv', c))}</td>` : '') + '</tr>'; };
     const hd = '<th class="l">Color</th><th>Plan</th>' + P.map(k => `<th>${E(PN[k])}</th>` + (BK.includes(k) ? '<th>Balance</th>' : '')).join('') + (hasE ? '<th>ប៉ាក់/ព្រីន ផ្ញើ</th><th>ទទួល</th>' : '');
     const cs = act ? rp.col.filter(c => KEY3.some(k => sv(k, c.color))) : rp.col;
@@ -495,16 +519,16 @@
     const cPlan = c => (rp.col.find(x => x.color === c) || {}).planT || 0;
     const sumC = (cm, k) => [...cm.values()].reduce((s, o) => s + (o[k] || 0), 0);
     const hd = `<th class="l">${gm === 'line' ? 'ក្រុម / ពណ៌' : 'ពណ៌ / ក្រុម'}</th><th>Plan</th>` + S3.map(k => `<th>${E(PN[k])}</th><th>Balance</th>`).join('');
-    const hrow = (label, plan, get) => `<tr style="background:rgba(37,99,235,.09);font-weight:700"><td class="l">${label}</td><td>${plan ? F(plan) : '–'}</td>` + S3.map(k => { const v = get(k); return `<td>${F(v)}</td><td>${balX(v, plan)}</td>`; }).join('') + '</tr>';
-    const crow = (label, get, title) => `<tr><td class="l" style="padding-left:20px" title="${E(title || label)}">${E(label)}</td><td>–</td>` + S3.map(k => `<td>${get(k) ? F(get(k)) : '–'}</td><td>–</td>`).join('') + '</tr>';
+    const hrow = (label, plan, get, l, c) => `<tr style="background:rgba(37,99,235,.09);font-weight:700"><td class="l">${label}</td><td>${plan ? F(plan) : '–'}</td>` + S3.map(k => { const v = get(k); return `<td>${F(v)}${v > 0 ? eyeB(k, c, l) : ''}</td><td>${balX(v, plan)}</td>`; }).join('') + '</tr>';
+    const crow = (label, get, title, l, c) => `<tr><td class="l" style="padding-left:20px" title="${E(title || label)}">${E(label)}</td><td>–</td>` + S3.map(k => `<td>${get(k) ? F(get(k)) + eyeB(k, c, l) : '–'}</td><td>–</td>`).join('') + '</tr>';
     const tot = {}; S3.forEach(k => { tot[k] = 0; });
     let body = '';
     if (gm === 'line') {
       LK.forEach(lk => {
         const cm = M.get(lk), cs = [...cm.keys()].sort((a, b) => ((cm.get(b).tcp || 0) + (cm.get(b).sew || 0)) - ((cm.get(a).tcp || 0) + (cm.get(a).sew || 0)));
         S3.forEach(k => { tot[k] += sumC(cm, k); });
-        body += hrow('ក្រុម / Line ' + E(names.get(lk)) + ' · ' + cm.size + ' ពណ៌', lPlan(lk), k => sumC(cm, k));
-        cs.forEach(c => { body += crow(short(c), k => cm.get(c)[k] || 0, c); });
+        body += hrow('ក្រុម / Line ' + E(names.get(lk)) + ' · ' + cm.size + ' ពណ៌', lPlan(lk), k => sumC(cm, k), names.get(lk), '');
+        cs.forEach(c => { body += crow(short(c), k => cm.get(c)[k] || 0, c, names.get(lk), c); });
       });
     } else {
       const byC = new Map();
@@ -512,8 +536,8 @@
       [...byC.keys()].sort((a, b) => String(a).localeCompare(String(b))).forEach(c => {
         const lm = byC.get(c), ls = [...lm.keys()].sort(sortL);
         S3.forEach(k => { tot[k] += ls.reduce((s, l) => s + (lm.get(l)[k] || 0), 0); });
-        body += hrow(E(short(c)) + ' · ' + ls.length + ' ក្រុម', act ? 0 : cPlan(c), k => ls.reduce((s, l) => s + (lm.get(l)[k] || 0), 0));
-        ls.forEach(l => { body += crow('ក្រុម ' + names.get(l), k => lm.get(l)[k] || 0); });
+        body += hrow(E(short(c)) + ' · ' + ls.length + ' ក្រុម', act ? 0 : cPlan(c), k => ls.reduce((s, l) => s + (lm.get(l)[k] || 0), 0), '', c);
+        ls.forEach(l => { body += crow('ក្រុម ' + names.get(l), k => lm.get(l)[k] || 0, null, names.get(l), c); });
       });
     }
     const tp = act ? (gm === 'line' ? LK.reduce((s, l) => s + lPlan(l), 0) : 0) : planT(rp);
