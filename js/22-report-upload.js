@@ -423,16 +423,18 @@
     /* Line ត្រូវគ្នា ទោះសរសេរ «7» · «07» · «Line 7» · «L7» · «7线» */
     const nl = v => { const s = String(v == null ? '' : v).trim().toLowerCase(), m = /^(?:line|l|线|组|no\.?|#)?\s*0*(\d+(?:\.\d+)?)\s*(?:线|号|组)?$/.exec(s); return m ? String(+m[1]) : s; };
     const SS = {}, SN = { cut: 'Cut', tcp: 'TCP', sew: 'Sew', iron: 'Iron', pack: 'Pack' };
-    ['cut', 'tcp', 'sew', 'iron', 'pack'].forEach(k => (rp.proc[k] || []).forEach(e => { const l = ln(e); if (!l) return; (SS[l] = SS[l] || {})[k] = (SS[l][k] || 0) + N(e.t); }));
+    /* យកសំខាន់តែ Take Cutting Piece · Sewing · Ironing (Cut/Pack មិនរាប់ជាក្រុម) */
+    const KEY3 = ['tcp', 'sew', 'iron'];
+    KEY3.forEach(k => (rp.proc[k] || []).forEach(e => { const l = ln(e); if (!l) return; (SS[l] = SS[l] || {})[k] = (SS[l][k] || 0) + N(e.t); }));
     const prodL = l => !!(SS[l].tcp || SS[l].sew || SS[l].iron), nSort = (a, b) => a.localeCompare(b, undefined, { numeric: true });
     /* បញ្ជីក្រុមក្នុងប្រអប់ស្វែងរក: ក្រុមដែលមាន TCP/Sew/Iron មុន · បន្ទាប់មកក្រុមដែលមានតែ Cut (តុកាត់) · បង្ហាញចំនួនក្បែរលេខ */
     const allLines = Object.keys(SS), allL = allLines.filter(prodL).sort(nSort);
     const cntG = k => allL.filter(l => SS[l][k]).length;
-    const lblL = l => ['cut', 'tcp', 'sew', 'iron', 'pack'].filter(k => SS[l][k]).map(k => SN[k] + ' ' + F(SS[l][k])).join(' · ');
+    const lblL = l => KEY3.filter(k => SS[l][k]).map(k => SN[k] + ' ' + F(SS[l][k])).join(' · ');
     const q = sg.trim().toLowerCase(), act = !!q;
     const eqL = (l, x) => { const a = nl(l); return a !== '' && a === nl(x); };
     const exact = act && allLines.some(l => eqL(l, q));
-    const mt = e => !act || (exact ? eqL(e.l, q) : ln(e).toLowerCase().includes(q));
+    const mt = e => !act || (exact ? eqL(e.l, q) : allLines.includes(ln(e)) && ln(e).toLowerCase().includes(q));
     const sv = (k, c) => act ? (rp.proc[k] || []).filter(e => mt(e) && (!c || e.c === c)).reduce((s, e) => s + N(e.t), 0) : sumT(rp, k, c);
     const lp = act && exact ? (typeof rows !== 'undefined' ? rows : []).filter(r => String(r.ut || '').trim().toLowerCase() === String(rp.contract || '').trim().toLowerCase() && eqL(r.line, q)).reduce((s, r) => s + N(r.plan), 0) : 0;
     const hasE = !act && (rp.emb.send.length || rp.emb.recv.length);
@@ -441,14 +443,14 @@
     const balS = (v, plan) => { if (!plan) return '–'; const b = plan - v; return `<span style="font-weight:600;color:${b > 0 ? 'var(--bad,#c62828)' : 'var(--ok,#2e7d32)'}"${b < 0 ? ' title="លើស Plan"' : b > 0 ? ' title="នៅខ្វះ"' : ''}>${F(b)}${b === 0 ? ' ✓' : ''}</span>`; };
     const bar = '<div class="rp-bar"><label>ក្រុម / Line <input type="search" data-f="sg" list="rp_sgl" value="' + E(sg) + '" placeholder="ស្វែងរកក្រុម..." style="width:170px"></label><datalist id="rp_sgl">' + allL.map(l => `<option value="${E(l)}">${E(lblL(l))}</option>`).join('') + '</datalist>' +
       (allL.length ? '<span class="rp-hint">ក្រុមដែលបានធ្វើ <b>' + allL.length + '</b> · TCP <b>' + cntG('tcp') + '</b> ក្រុម · Sew <b>' + cntG('sew') + '</b> ក្រុម · Iron <b>' + cntG('iron') + '</b> ក្រុម</span>' : '<span class="rp-hint">មិនទាន់មានក្រុមណាធ្វើ (TCP/Sew/Iron)</span>') +
-      (allL.length ? '<div style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + allL.map(l => `<button type="button" data-a="sgset" data-v="${E(l)}" class="${act && exact && eqL(l, q) ? 'p' : ''}" title="${E(lblL(l))}" style="padding:3px 10px;min-height:0">${E(l)}${SS[l].sew ? ' · Sew ' + F(SS[l].sew) : ''}</button>`).join('') + '</div>' : '') +
+      (allL.length ? '<div style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + allL.map(l => `<button type="button" data-a="sgset" data-v="${E(l)}" class="${act && exact && eqL(l, q) ? 'p' : ''}" title="${E(lblL(l) + (SS[l].tcp || SS[l].sew ? '' : ' — មាន Iron តែគ្មាន TCP/Sew ក្នុងក្រុមនេះ (ឈ្មោះក្រុមក្នុងសន្លឹកអាចខុសគ្នា)'))}" style="padding:3px 10px;min-height:0">${SS[l].tcp || SS[l].sew ? '' : '⚠ '}<b>${E(l)}</b>${['tcp', 'sew', 'iron'].filter(k => SS[l][k]).map(k => ' · ' + SN[k] + ' ' + F(SS[l][k])).join('')}</button>`).join('') + '</div>' : '') +
       (act ? '<button type="button" data-a="sgx">✕ បង្ហាញទាំងអស់</button><span class="rp-hint">កំពុងបង្ហាញតែ ' + (exact ? 'ក្រុម <b>' + E(sg.trim()) + '</b>' : 'ក្រុមដែលមាន «' + E(sg.trim()) + '»') + ' · ចំនួនបូកពីជួរ Line នោះ' + (exact ? (lp ? ' · Plan ពីតារាងចម្បង' : ' · រកមិនឃើញ Plan ក្នុងតារាងចម្បង') : '') + '</span>' : '') + '</div>';
-    const cards = '<div class="sum">' + card(pT ? F(pT) : '–', act ? 'Order Plan · ក្រុមនេះ' : 'Order Plan សរុប') + ['cut', 'tcp', 'sew', 'iron', 'pack'].filter(k => rp.proc[k]).map(k => { const v = sv(k); return card(F(v) + (pT ? ' · ' + pctS(v, pT) : ''), PN[k] + (BK.includes(k) && pT ? ' · Balance ' + balS(v, pT) : '')); }).join('') + '</div>';
+    const cards = '<div class="sum">' + card(pT ? F(pT) : '–', act ? 'Order Plan · ក្រុមនេះ' : 'Order Plan សរុប') + (act ? KEY3 : ['cut', 'tcp', 'sew', 'iron', 'pack']).filter(k => rp.proc[k]).map(k => { const v = sv(k); return card(F(v) + (pT ? ' · ' + pctS(v, pT) : ''), PN[k] + (BK.includes(k) && pT ? ' · Balance ' + balS(v, pT) : '')); }).join('') + '</div>';
     const line = (label, c, plan, tot) => { const pl = act && !tot ? 0 : plan; return `<tr${tot ? ' style="font-weight:700"' : ''}><td class="l" title="${E(c || '')}">${E(label)}</td><td>${pl ? F(pl) : (act ? '–' : F(pl))}</td>` +
-      P.map(k => { const v = sv(k, c), rv = act ? v : sumP(rp, k, c), mis = !act && c && rp.tot && rp.tot[k] && c in rp.tot[k] && N(rp.tot[k][c]) !== rv; const pc = ['rej', 'rem'].includes(k) || (act && !pl) ? '' : `<small class="rp-p"> ${pctS(v, pl)}</small>`; return `<td${mis ? ` title="${E('ផលបូកជួរ ' + F(rv) + ' ≠ សរុបសន្លឹក ' + F(rp.tot[k][c]) + (rp.tot[k][c] < rv ? ' (សរុបសន្លឹកតូចជាងជួរ → ប្រើផលបូកជួរ)' : ''))}"` : ''}>${F(v)}${pc}${mis ? ' <span style="color:var(--bad)">⚠</span>' : ''}</td>` + (BK.includes(k) ? `<td>${balS(v, pl)}</td>` : ''); }).join('') +
+      P.map(k => { if (act && !KEY3.includes(k)) return '<td class="rp-p">–</td>'; const v = sv(k, c), rv = act ? v : sumP(rp, k, c), mis = !act && c && rp.tot && rp.tot[k] && c in rp.tot[k] && N(rp.tot[k][c]) !== rv; const pc = ['rej', 'rem'].includes(k) || (act && !pl) ? '' : `<small class="rp-p"> ${pctS(v, pl)}</small>`; return `<td${mis ? ` title="${E('ផលបូកជួរ ' + F(rv) + ' ≠ សរុបសន្លឹក ' + F(rp.tot[k][c]) + (rp.tot[k][c] < rv ? ' (សរុបសន្លឹកតូចជាងជួរ → ប្រើផលបូកជួរ)' : ''))}"` : ''}>${F(v)}${pc}${mis ? ' <span style="color:var(--bad)">⚠</span>' : ''}</td>` + (BK.includes(k) ? `<td>${balS(v, pl)}</td>` : ''); }).join('') +
       (hasE ? `<td>${F(sumE(rp, 'send', c))}</td><td>${F(sumE(rp, 'recv', c))}</td>` : '') + '</tr>'; };
     const hd = '<th class="l">Color</th><th>Plan</th>' + P.map(k => `<th>${E(PN[k])}</th>` + (BK.includes(k) ? '<th>Balance</th>' : '')).join('') + (hasE ? '<th>ប៉ាក់/ព្រីន ផ្ញើ</th><th>ទទួល</th>' : '');
-    const cs = act ? rp.col.filter(c => P.some(k => sv(k, c.color))) : rp.col;
+    const cs = act ? rp.col.filter(c => KEY3.some(k => sv(k, c.color))) : rp.col;
     const body = cs.length || !act ? cs.map(c => line(short(c.color), c.color, c.planT)).join('') + line('សរុប', null, pT, 1) : '<tr><td colspan="30" class="rp-empty">រកមិនឃើញក្រុម «' + E(sg.trim()) + '» ក្នុងរបាយការណ៍នេះ</td></tr>';
     return bar + cards + tbl(hd, body);
   }
