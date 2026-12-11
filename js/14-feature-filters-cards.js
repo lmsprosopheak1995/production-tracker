@@ -34,7 +34,7 @@ function xFilters(){
  +".xi-g span{color:var(--mut);white-space:nowrap}.xi-g b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}"
  +".x-col{margin:6px 0 2px;font-size:.72rem;border:1px solid color-mix(in srgb,var(--bd) 80%,transparent);border-radius:8px;overflow:hidden}.x-col .xcs{max-height:150px;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 4px;scrollbar-width:thin}"
  +".x-col .xc{display:grid;grid-template-columns:minmax(0,1fr) 54px 54px;gap:6px;padding:3px 0;align-items:start;border-bottom:1px solid color-mix(in srgb,var(--bd) 55%,transparent)}.x-col .xc:last-child{border-bottom:0}.x-col .xc span:first-child{min-width:0}.x-mq{display:block;overflow:hidden;white-space:nowrap;line-height:1.35}.x-mq i{display:inline-block;font-style:normal;will-change:transform}.x-mq.run i{animation:xmq var(--mt,8s) ease-in-out 1s infinite alternate}.x-mq.run:hover i{animation-play-state:paused}@keyframes xmq{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(var(--md,0))}}@media (prefers-reduced-motion:reduce){.x-mq.run i{animation:none}.x-mq{text-overflow:ellipsis}}"
- +".x-col .xc b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.x-col .xh{position:sticky;top:0;z-index:1;background:var(--card);padding-top:4px;color:var(--mut);font-size:.68rem}.x-col .xh b{font-weight:500}.x-col .xm{color:var(--mut);padding-top:2px}.x-rl{display:block;width:100%;margin:6px 0 2px;padding:3px 8px;font-size:.7rem;border:1px dashed var(--bd);border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}.x-rlb{border:0;background:transparent;padding:0 2px;font-size:.7rem;cursor:pointer;opacity:.7}.x-bar.q{grid-template-columns:30px 1fr 60px}.x-bar.q.e{grid-template-columns:30px 1fr 60px 20px}.x-eye{border:0;background:transparent;cursor:pointer;padding:0;font-size:.8rem;opacity:.75;min-height:0;line-height:1}.x-eye:hover{opacity:1}.x-col.x3 .xc{grid-template-columns:minmax(0,1fr) 46px 46px 46px}.x-col .xcur{background:color-mix(in srgb,var(--ac) 14%,transparent);border-radius:4px;font-weight:700}.x-col .xt{border-top:1px solid var(--bd);font-weight:700}.x-src{font-size:.68rem;color:var(--mut);margin:5px 0 1px}.x-src.old{color:var(--warn,#b45309)}.x-df{margin-left:6px;font-weight:600;font-size:.7rem;color:var(--mut)}.x-df.pos{color:var(--ok,#2e7d32)}.x-df.warn{color:var(--warn,#b45309)}.x-ap{border:0;background:transparent;cursor:pointer;font-size:.8rem;padding:0 3px;opacity:.8;min-height:0;color:var(--ac)}.x-ap:hover{opacity:1}"
+ +".x-col .xc b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.x-col .xh{position:sticky;top:0;z-index:1;background:var(--card);padding-top:4px;color:var(--mut);font-size:.68rem}.x-col .xh b{font-weight:500}.x-col .xm{color:var(--mut);padding-top:2px}.x-rl{display:block;width:100%;margin:6px 0 2px;padding:3px 8px;font-size:.7rem;border:1px dashed var(--bd);border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}.x-rlb{border:0;background:transparent;padding:0 2px;font-size:.7rem;cursor:pointer;opacity:.7}.x-bar.q{grid-template-columns:30px 1fr 60px}.x-bar.q.e{grid-template-columns:30px 1fr 60px 20px}.x-eye{border:0;background:transparent;cursor:pointer;padding:0;font-size:.8rem;opacity:.75;min-height:0;line-height:1}.x-eye:hover{opacity:1}.x-col.x3 .xc{grid-template-columns:minmax(0,1fr) 46px 46px 46px}.x-col .xcur{background:color-mix(in srgb,var(--ac) 14%,transparent);border-radius:4px;font-weight:700}.x-col .xt{border-top:1px solid var(--bd);font-weight:700}.x-src{font-size:.68rem;color:var(--mut);margin:5px 0 1px}.x-src.old{color:var(--warn,#b45309)}.x-df{margin-left:6px;font-weight:600;font-size:.7rem;color:var(--mut)}.x-df.pos{color:var(--ok,#2e7d32)}.x-df.warn{color:var(--warn,#b45309)}"
  +".x-bar i{position:relative;overflow:hidden}.x-bar i::before,.x-bar i::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(circle,#fff 1.15px,transparent 1.75px) 0 50%/7px 100% repeat-x}.x-bar i::before{opacity:.28}.x-bar i::after{-webkit-mask:linear-gradient(90deg,transparent,#000 40%,#000 60%,transparent) -70% 0/40% 100% no-repeat;mask:linear-gradient(90deg,transparent,#000 40%,#000 60%,transparent) -70% 0/40% 100% no-repeat;animation:xled 2.4s linear infinite}.x-bar + .x-bar i::after{animation-delay:.8s}.x-bar + .x-bar + .x-bar i::after{animation-delay:1.6s}@keyframes xled{from{-webkit-mask-position:-70% 0;mask-position:-70% 0}to{-webkit-mask-position:170% 0;mask-position:170% 0}}@media (prefers-reduced-motion:reduce){.x-bar i::after{animation:none;opacity:0}}"
  +"@property --xa{syntax:'<angle>';inherits:false;initial-value:0deg}.xi-k .x-led,.xi-r{position:relative}.xi-k .x-led::before,.xi-k .x-led::after,.xi-r::before,.xi-r::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,var(--ac) 1.1px,transparent 1.7px) 0 0/7px 3px repeat-x,radial-gradient(circle,var(--ac) 1.1px,transparent 1.7px) 0 100%/7px 3px repeat-x,radial-gradient(circle,var(--ac) 1.1px,transparent 1.7px) 0 0/3px 7px repeat-y,radial-gradient(circle,var(--ac) 1.1px,transparent 1.7px) 100% 0/3px 7px repeat-y}.xi-k .x-led::before,.xi-r::before{opacity:.3}.xi-k .x-led.x-l2::after{animation-delay:-1s}.xi-k .x-led.x-l3::after{animation-delay:-2s}.xi-r::after{animation-delay:-1.5s}.xi-k .x-led::after,.xi-r::after{-webkit-mask:conic-gradient(from var(--xa),transparent 0 60%,#000 100%);mask:conic-gradient(from var(--xa),transparent 0 60%,#000 100%);animation:xspin 3s linear infinite;filter:drop-shadow(0 0 2px var(--ac))}@keyframes xspin{to{--xa:360deg}}@media (prefers-reduced-motion:reduce){.xi-k .x-led::after,.xi-r::after{animation:none;opacity:0}}"
  +".xi-r{font-size:.72rem;line-height:1.45;color:var(--mut);background:color-mix(in srgb,var(--tx) 5%,transparent);border-radius:8px;padding:5px 8px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}"
@@ -98,16 +98,16 @@ function rptFor(o,r){
   agg=a=>{const m=new Map();a.forEach(e=>m.set(kf(e),(m.get(kf(e))||0)+e.t));return m},
   withT=(m,st,fl)=>{if(!fl&&!sep&&o.tot&&o.tot[st])Object.keys(o.tot[st]).forEach(c=>m.set(c,Math.max(N(o.tot[st][c]),m.get(c)||0)));return m},
   pa=(m,a)=>m.length<a.length,tm=withT(agg(T),"tcp",tf&&pa(T,o.ent.tcp)),sm=withT(agg(S),"sew",sf&&pa(S,o.ent.sew)),sum=m=>[...m.values()].reduce((q,v)=>q+v,0),tcp=sum(tm),sew=sum(sm),im=withT(agg(I),"iron",inf&&pa(I,o.ent.iron||[])),iron=sum(im),
-  rpl=N(r.plan),pT=tf&&rpl?rpl:o.plan,pS=sf&&rpl?rpl:o.plan,pI=inf&&rpl?rpl:o.plan,
+  rpl=N(r.inq)>0?N(r.inq):N(r.plan),pbs=N(r.inq)>0?"Input":"Plan",pT=tf&&rpl?rpl:o.plan,pS=sf&&rpl?rpl:o.plan,pI=inf&&rpl?rpl:o.plan,
   plan=pT,cs=[...new Set([...tm.keys(),...sm.keys(),...im.keys()])];
- return{...o,grps:rptGrps(o,r),all,tcp,sew,iron,plan,pc:plan?tcp/plan*100:null,pT,pS,pI,pcT:pT?tcp/pT*100:null,pcS:pS?sew/pS*100:null,pcI:pI?iron/pI*100:null,hasS:o.ent.sew.length>0,hasI:(o.ent.iron||[]).length>0,tf,sep,
+ return{...o,grps:rptGrps(o,r),pb:anyF&&rpl?pbs:"Plan",all,tcp,sew,iron,plan,pc:plan?tcp/plan*100:null,pT,pS,pI,pcT:pT?tcp/pT*100:null,pcS:pS?sew/pS*100:null,pcI:pI?iron/pI*100:null,hasS:o.ent.sew.length>0,hasI:(o.ent.iron||[]).length>0,tf,sep,
   tag:anyF?"Line "+(r.line==null?"":r.line):"ទាំងអស់",
   cols:cs.map(k=>{const[c,f]=k.split("\u0001");return{c,f:f||"",t:tm.get(k)||0,s:sm.get(k)||0,i:im.get(k)||0}}).filter(x=>x.t||x.s||x.i).sort((x,y)=>y.t-x.t||y.s-x.s)};
 }
 /* របារវឌ្ឍនភាពលើកាត: TCP · Sew · Iron ពី Daily Report (តាម Line របស់កាត) · បើគ្មានរបាយការណ៍ប្រើ Cut/Sew ដើម */
 function rptBars(o,bar,k,r){
  const ey=(st,v)=>v>0?`<button type="button" class="x-eye" title="មើលថ្ងៃដែលបានធ្វើ" onclick="rptEye('${st}','${encodeURIComponent(o.id||"").replace(/'/g,"%27")}','${encodeURIComponent(o.tf&&!o.all&&r&&r.line!=null?String(r.line):"").replace(/'/g,"%27")}')">👁</button>`:"<span></span>";
- const f=v=>N(v).toLocaleString(),tt=(nm,v,pl,pc)=>nm+" "+f(v)+(pl?" / Plan "+f(pl)+(pc!=null?" ("+pf(pc)+")":""):"");
+ const f=v=>N(v).toLocaleString(),tt=(nm,v,pl,pc)=>nm+" "+f(v)+(pl?" / "+(o.pb||"Plan")+" "+f(pl)+(pc!=null?" ("+pf(pc)+")":""):"");
  let h=bar("TCP",o.pcT!=null?o.pcT:k.pc,tt("Take Cutting Piece",o.tcp,o.pT,o.pcT),f(o.tcp),ey("tcp",o.tcp));
  h+=o.hasS?bar("Sew",o.pcS!=null?o.pcS:0,tt("Sewing",o.sew,o.pS,o.pcS),f(o.sew),ey("sew",o.sew)):bar("Sew",k.ps);
  if(o.hasI)h+=bar("Iron",o.pcI!=null?o.pcI:0,tt("Ironing",o.iron,o.pI,o.pcI),f(o.iron),ey("iron",o.iron));
@@ -163,40 +163,16 @@ function rptStamp(o){
  const u=o.upd&&/^\d{4}-\d{2}-\d{2}/.test(o.upd)?o.upd.slice(0,10):"";
  let age=null;try{if(u){age=Math.round((new Date(tod()+"T00:00:00")-new Date(u+"T00:00:00"))/864e5)}}catch(e){}
  const old=age!=null&&age>3;
- return`<div class="x-src${old?" old":""}" title="លេខ TCP/Sew/Iron និងប្រអប់ 📊 មកពី Daily Report (ជាក់ស្តែង) · Order Plan/Input មកពីតារាង (ផែនការ)${old?" · របាយការណ៍ចាស់ "+age+" ថ្ងៃ":""}">📊 ជាក់ស្តែង · Daily Report${u?" · Update "+fd(u):""}${old?` <b>⚠ ចាស់ ${age} ថ្ងៃ</b>`:""}</div>`;
+ return`<div class="x-src${old?" old":""}" title="Order Plan = ចំនួនភ្ញៀវកម្មង់ · Input QTY = ចំនួនកំណត់ឱ្យក្រុមដេរ (ផែនការ ពីតារាង)&#10;TCP = ក្រណាត់បើកទៅដេរ · Sew = ចំនួនដេរបាន · Iron = ចំនួនអ៊ុតបាន (ជាក់ស្តែង ពី Daily Report)${old?" · របាយការណ៍ចាស់ "+age+" ថ្ងៃ":""}">📊 ជាក់ស្តែង · Daily Report${u?" · Update "+fd(u):""}${old?` <b>⚠ ចាស់ ${age} ថ្ងៃ</b>`:""}</div>`;
 }
 /* TCP (ជាក់ស្តែង) ធៀប Input (ផែនការ) */
-function rptDiff(o,r,i){
+function rptDiff(o,r){
  const inq=N(r.inq);if(!o||inq<=0)return"";
  const d=Math.round(o.tcp-inq),f=v=>Math.abs(v).toLocaleString();
  const cls=d===0?"pos":d>0?"warn":"";
  const tx=d===0?"TCP = Input ✓":"TCP "+(d>0?"+":"−")+f(d);
- return`<small class="x-df ${cls}" title="TCP ពី Daily Report ${N(o.tcp).toLocaleString()} ធៀប Input ក្នុងតារាង ${inq.toLocaleString()}${d>0?" · TCP លើស Input ប្រហែលជា Input ក្នុងតារាងចាស់ ឬត្រូវកែ":d<0?" · TCP នៅតិចជាង Input (មិនទាន់យកទៅធ្វើអស់)":""}">${tx}</small>${d!==0&&o.tf&&!o.all&&i!=null?`<button type="button" class="x-ap" onclick="rptApplyInq(${i})" title="ធ្វើបច្ចុប្បន្នភាព Input តាម TCP (មានប្រអប់បញ្ជាក់ · ត្រឡប់វិញបាន)">↻</button>`:""}`;
+ return`<small class="x-df ${cls}" title="TCP ពី Daily Report ${N(o.tcp).toLocaleString()} ធៀប Input ក្នុងតារាង ${inq.toLocaleString()}${d>0?" · TCP លើស Input ដែលបានកំណត់ឱ្យក្រុម (ក្រណាត់បើកលើសចំនួនកំណត់ ឬ Input ក្នុងតារាងត្រូវពិនិត្យ)":d<0?" · TCP នៅតិចជាង Input (មិនទាន់យកទៅធ្វើអស់)":""}">${tx}</small>`;
 }
-/* ជំហាន ៣: ធ្វើបច្ចុប្បន្នភាព Input QTY តាម TCP (មានប្រអប់បញ្ជាក់ ចាស់ → ថ្មី · ត្រឡប់វិញបាន · ចាក់សោ 🔒 កុំឱ្យ Excel សរសេរលើ) */
-async function rptApplyInq(i){
- const r=rows[i];if(!r)return;
- const rb=rptFor(rptOf(r),r);
- if(!rb||!rb.tf||rb.all){uiAlert("ប្រើបានតែពេលកាតបង្ហាញ TCP របស់ Line នេះ (📍 Line) ហើយរបាយការណ៍មានជួរ Line នេះ",{title:"មិនអាចធ្វើបច្ចុប្បន្នភាព"});return}
- const nv=Math.round(rb.tcp),old=N(r.inq),f=v=>N(v).toLocaleString();
- if(nv<=0){uiAlert("TCP ជា 0 មិនអាចដាក់ជា Input បានទេ",{title:"មិនអាចធ្វើបច្ចុប្បន្នភាព"});return}
- if(nv===old){uiAlert("Input ស្មើ TCP រួចហើយ ("+f(nv)+")",{title:"គ្មានអ្វីត្រូវប្តូរ"});return}
- const d=nv-old,lock=!!r.inqManual,sewOver=N(r.sew)>nv,u=rb.upd&&/^\d{4}-\d{2}-\d{2}/.test(rb.upd)?fd(rb.upd.slice(0,10)):"–";
- const html=`<table><tbody><tr><td>ជួរ</td><td><b>Line ${esc(r.line)}</b> · ${esc(r.ut)}${r.style?" · "+esc(r.style):""}</td></tr>`
-  +`<tr><td>Input QTY ចាស់</td><td>${f(old)}</td></tr><tr><td>Input QTY ថ្មី (= TCP Line ${esc(r.line)})</td><td><b>${f(nv)}</b></td></tr>`
-  +`<tr><td>ផ្លាស់ប្តូរ</td><td><b style="color:${d>0?"var(--warn,#b45309)":"var(--mut,#6b7280)"}">${d>0?"+":"−"}${f(Math.abs(d))}</b></td></tr>`
-  +`<tr><td>ប្រភព TCP</td><td>Daily Report · Update ${u}</td></tr></tbody></table>`
-  +`<div style="margin-top:8px;line-height:1.6">${lock?"🔒 Input នេះធ្លាប់កែដោយដៃ — នឹងប្តូរតាម TCP ហើយនៅរក្សាសោ។":"🔒 ក្រោយប្តូរ Input នឹងចាក់សោ ដើម្បីកុំឱ្យ Excel (Upload Template) សរសេរលើវិញ។"}<br>↻ ថ្ងៃបញ្ចប់ និងចំនួនថ្ងៃផលិត នឹងគណនាថ្មី។ ត្រឡប់វិញបានដោយប៊ូតុង Undo។`
-  +(sewOver?`<br><b style="color:var(--bad,#c62828)">⚠ Sewing ក្នុងតារាង (${f(r.sew)}) លើស Input ថ្មី (${f(nv)})</b>`:"")+`</div>`;
- const ok=await uiConfirm("ធ្វើបច្ចុប្បន្នភាព Input QTY តាម TCP ពី Daily Report?",{title:"Input ← TCP",ok:"ធ្វើបច្ចុប្បន្នភាព",danger:false,html});
- if(!ok)return;
- const r2=rows[i];
- if(!r2||r2.ut!==r.ut||N(r2.line)!==N(r.line)||N(r2.inq)!==old){msg("ជួរបានប្តូរក្នុងពេលនេះ សូមព្យាយាមម្តងទៀត",1);return}
- setPrev();
- const m={...r2,inq:nv,inqManual:true};delete m.fin;delete m.days;rows[i]=m;
- persist();render();msg("Input Line "+r.line+": "+f(old)+" → "+f(nv)+UNDO());
-}
-
 function rptLinkBtn(i,st){
  if(st!=="run")return"";
  try{const a=JSON.parse(ls("prod_rpt")||"[]");if(!Array.isArray(a)||!a.length)return""}catch(e){return""}
@@ -220,5 +196,5 @@ async function rptLink(i){
 function xCard(i,r,k,lv,st){
  const key=imgOf(r),L=N(r.line),src=key?(imgUrl.get(imgRow(key,L))||imgSlots(key).map(q=>imgUrl.get(q))[0]):"",cl=v=>Math.min(100,Math.max(0,v||0));
  const bar=(t,v,tt,q,ey)=>`<div class="x-bar${q!=null?" q":""}${ey?" e":""}"${tt?` title="${esc(tt)}"`:""}><span>${t}</span><div><i style="width:${cl(v)}%"></i></div><b>${q!=null?q:pf(v)}</b>${ey||""}</div>`,rb=rptFor(rptOf(r),r);
- return `<div class="x-cd${r.tag?" t-"+r.tag:""}"><div class="x-ci"${key?` onclick="imgView(${imgId(key)},${L})"`:""}>${src?`<img src="${src}" alt="">`:"📷"}</div><div class="x-cb"><div class="x-h"><span class="lk" onclick="openOv('line',${i})">Line ${esc(r.line)}</span><span class="pill ${st}">${PL[st]}</span>${r.hl?`<span class="pill run">${r.hl==="new"?"🆕":"✎"}</span>`:""}</div><div class="x-t">${esc(r.style)}</div><div class="x-s">${esc(r.ut)}${r.po?" · PO "+esc(r.po):""}</div>${rb?rptStamp(rb)+rptBars(rb,bar,k,r):bar("Cut",k.pc)+bar("Sew",k.ps)}${rb?rptCols(rb,i):rptLinkBtn(i,st)}${xInfo(r,k,rb)}<div class="x-f"><span class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</span><span title="ផែនការ: លេខ Input ក្នុងតារាង (មិនមែនពី Daily Report)">ផែនការ Input ${N(r.inq).toLocaleString()}${rb?rptDiff(rb,r,i):""}</span></div><div class="x-a"><button type="button" class="x-tg" onclick="tagRow(${i})">${r.tag?`<i class="dot d-${r.tag}" style="margin:0"></i>`:"○"}</button><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button><button type="button" onclick="rptSize(${i})" title="Size ពី Daily Report">📐</button><button type="button" onclick="openF(${i})">✎</button><button type="button" onclick="del(${i})">🗑</button></div></div></div>`;
+ return `<div class="x-cd${r.tag?" t-"+r.tag:""}"><div class="x-ci"${key?` onclick="imgView(${imgId(key)},${L})"`:""}>${src?`<img src="${src}" alt="">`:"📷"}</div><div class="x-cb"><div class="x-h"><span class="lk" onclick="openOv('line',${i})">Line ${esc(r.line)}</span><span class="pill ${st}">${PL[st]}</span>${r.hl?`<span class="pill run">${r.hl==="new"?"🆕":"✎"}</span>`:""}</div><div class="x-t">${esc(r.style)}</div><div class="x-s">${esc(r.ut)}${r.po?" · PO "+esc(r.po):""}</div>${rb?rptStamp(rb)+rptBars(rb,bar,k,r):bar("Cut",k.pc)+bar("Sew",k.ps)}${rb?rptCols(rb,i):rptLinkBtn(i,st)}${xInfo(r,k,rb)}<div class="x-f"><span class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</span><span title="ផែនការ: លេខ Input ក្នុងតារាង (មិនមែនពី Daily Report)">ផែនការ Input ${N(r.inq).toLocaleString()}${rb?rptDiff(rb,r):""}</span></div><div class="x-a"><button type="button" class="x-tg" onclick="tagRow(${i})">${r.tag?`<i class="dot d-${r.tag}" style="margin:0"></i>`:"○"}</button><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button><button type="button" onclick="rptSize(${i})" title="Size ពី Daily Report">📐</button><button type="button" onclick="openF(${i})">✎</button><button type="button" onclick="del(${i})">🗑</button></div></div></div>`;
 }
