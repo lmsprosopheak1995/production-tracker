@@ -96,7 +96,7 @@ function rptFor(o,r){
   T=anyF?mT:o.ent.tcp,S=anyF?mS:o.ent.sew,I=anyF?mI:(o.ent.iron||[]),tf=anyF,sf=anyF,inf=anyF,
   sep=ls("prod_ui_rsep")==="1",kf=e=>sep?e.c+"\u0001"+e.f:e.c,
   agg=a=>{const m=new Map();a.forEach(e=>m.set(kf(e),(m.get(kf(e))||0)+e.t));return m},
-  withT=(m,st,fl)=>{if(!fl&&!sep&&o.tot&&o.tot[st])Object.keys(o.tot[st]).forEach(c=>m.set(c,N(o.tot[st][c])));return m},
+  withT=(m,st,fl)=>{if(!fl&&!sep&&o.tot&&o.tot[st])Object.keys(o.tot[st]).forEach(c=>m.set(c,Math.max(N(o.tot[st][c]),m.get(c)||0)));return m},
   pa=(m,a)=>m.length<a.length,tm=withT(agg(T),"tcp",tf&&pa(T,o.ent.tcp)),sm=withT(agg(S),"sew",sf&&pa(S,o.ent.sew)),sum=m=>[...m.values()].reduce((q,v)=>q+v,0),tcp=sum(tm),sew=sum(sm),im=withT(agg(I),"iron",inf&&pa(I,o.ent.iron||[])),iron=sum(im),
   rpl=N(r.plan),pT=tf&&rpl?rpl:o.plan,pS=sf&&rpl?rpl:o.plan,pI=inf&&rpl?rpl:o.plan,
   plan=pT,cs=[...new Set([...tm.keys(),...sm.keys(),...im.keys()])];
