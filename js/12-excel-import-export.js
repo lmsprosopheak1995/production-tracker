@@ -6,6 +6,8 @@ function keys(a){const s={};return a.map(r=>{const k=[r.line,r.ut,r.style].join(
 let msgT,rdT;
 function msg(t,bad){const m=$("msg");m.style.color=bad?"var(--bad)":"var(--ok)";m.textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>{m.textContent=""},bad?9000:6000)}
 function rdb(){clearTimeout(rdT);rdT=setTimeout(render,160)}
+/* លេខដែលមានឯកតាតាមក្រោយ ឧ. «2600套» · «2,600 件» · «2600pcs» → យកលេខខាងមុខ (ពីមុនអានជា 0) */
+const numOf=v=>{if(typeof v==="number")return v;const m=String(v==null?"":v).replace(/[,\s]/g,"").match(/-?\d+(\.\d+)?/);return m?+m[0]:0};
 function parse(wb){
  for(const n of wb.SheetNames){
   const a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:""});
@@ -20,7 +22,7 @@ function parse(wb){
    const g=k=>r[col[k]];
    const ut=String(g("ut")||"").trim();
    if(typeof g("line")!=="number"||!ut)continue;
-   out.push({line:g("line"),date:day,ut,style:String(g("style")||"").trim(),...(poOf(g("po"))?{po:poOf(g("po"))}:{}),plan:N(g("plan")),inq:N(g("inq")),daily:Math.round(N(g("daily"))),days:Math.round(N(g("days"))),on:iso(g("on")),fin:iso(g("fin")),rem:String(g("rem")||"").replace(/\s+/g," ").trim()});
+   out.push({line:g("line"),date:day,ut,style:String(g("style")||"").trim(),...(poOf(g("po"))?{po:poOf(g("po"))}:{}),plan:numOf(g("plan")),inq:numOf(g("inq")),daily:Math.round(numOf(g("daily"))),days:Math.round(numOf(g("days"))),on:iso(g("on")),fin:iso(g("fin")),rem:String(g("rem")||"").replace(/\s+/g," ").trim()});
   }
   return{sheet:n,day,rows:out};
  }
