@@ -25,11 +25,14 @@ function setPrev(){
  return prevOk;
 }
 const UNDO=()=>prevOk?" · ចុច ត្រឡប់ ដើម្បីយកមកវិញ":"";
+const effC=r=>typeof effCS==="function"?effCS(r):{cut:r.cut,sew:r.sew,rb:null};
+const effN=(r,k)=>N(effC(r)[k]);
 function calc(r){
  const days=N(r.days)>0?N(r.days):(N(r.daily)>0?Math.ceil(N(r.inq)/N(r.daily)):0);
  let fin=r.fin||"";
  if(!fin&&DRE.test(String(r.on||""))&&days){const d=new Date(r.on+"T00:00:00");let n=days-1,g=0;while(isOff(d)&&g++<400)d.setDate(d.getDate()+1);while(n>0){d.setDate(d.getDate()+1);if(!isOff(d))n--}fin=ymd(d)}
- return{days,fin,pc:pct(r.cut,r.inq),ps:pct(r.sew,r.inq),dc:dif(r.cut,r.inq),ds:dif(r.sew,r.inq)};
+ const e=effC(r);
+ return{days,fin,pc:pct(e.cut,r.inq),ps:pct(e.sew,r.inq),dc:dif(e.cut,r.inq),ds:dif(e.sew,r.inq)};
 }
 let tab="run",onlyLate=false;
 const ymd=d=>{const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())};
@@ -51,9 +54,9 @@ function lateLv(r,k){
  const n=Math.round((new Date(k.fin+"T00:00:00")-new Date(tod()+"T00:00:00"))/864e5);
  return n<0?2:n<=3?1:0;
 }
-const HD=["Line","Date of day","UT/Contract No","រូប","Style","PO","Order Plan","Input QTY","Cuttable","% Cuttable","ខ្វះ-លើស","Sewing","% Sewing","ខ្វះ-លើស","Daily Output","Prod. days","OnLine date","Finish date","ស្ថានភាព","Remark","អាប់ដេត"];
+const HD=["Line","Date of day","UT/Contract No","រូប","Style","PO","Order Plan","Input QTY","TCP","% TCP","ខ្វះ-លើស","Sewing","% Sewing","ខ្វះ-លើស","Daily Output","Prod. days","OnLine date","Finish date","ស្ថានភាព","Remark","អាប់ដេត"];
 const nz=v=>v===""||v==null?null:N(v);
-const SK=[r=>N(r.line),r=>r.date||"",r=>r.ut||"",r=>imgUrl.has(imgOf(r))?0:1,r=>r.style||"",r=>r.po||"",r=>N(r.plan),r=>N(r.inq),r=>nz(r.cut),(r,k)=>k.pc,(r,k)=>k.dc,r=>nz(r.sew),(r,k)=>k.ps,(r,k)=>k.ds,r=>N(r.daily),(r,k)=>k.days,r=>r.on||"",(r,k)=>k.fin||"",r=>stat(r),r=>r.rem||"",r=>r.hl==="new"?0:r.hl==="chg"?1:null];
+const SK=[r=>N(r.line),r=>r.date||"",r=>r.ut||"",r=>imgUrl.has(imgOf(r))?0:1,r=>r.style||"",r=>r.po||"",r=>N(r.plan),r=>N(r.inq),r=>nz(effC(r).cut),(r,k)=>k.pc,(r,k)=>k.dc,r=>nz(effC(r).sew),(r,k)=>k.ps,(r,k)=>k.ds,r=>N(r.daily),(r,k)=>k.days,r=>r.on||"",(r,k)=>k.fin||"",r=>stat(r),r=>r.rem||"",r=>r.hl==="new"?0:r.hl==="chg"?1:null];
 let sc=-1,sd=1;
 function setSort(c){if(sc===c){if(sd===1)sd=-1;else{sc=-1;sd=1}}else{sc=c;sd=1}render()}
 function sorted(){

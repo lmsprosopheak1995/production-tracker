@@ -27,12 +27,12 @@ function parse(wb){
  return null;
 }
 function reportData(){
- const H=["Line","Date","UT/Contract No","Style","PO","Order Plan","Input QTY","Cuttable","% Cuttable","Cuttable +/-","Sewing","% Sewing","Sewing +/-","Daily Output","Production days","OnLine date","Finish date","Alert","Status","Remark"];
+ const H=["Line","Date","UT/Contract No","Style","PO","Order Plan","Input QTY","TCP","% TCP","TCP +/-","Sewing","% Sewing","Sewing +/-","Daily Output","Production days","OnLine date","Finish date","Alert","Status","Remark"];
  const ST={run:"Running",oth:"Waiting",end:"Finished"},o={run:[],oth:[],end:[],H};
  const v=x=>x==null||x===""?"":x,p=x=>x==null?"":+x.toFixed(1);
  rows.forEach(r=>{
   const k=calc(r),st=stat(r),lv=lateLv(r,k);
-  o[st].push([r.line,fd(r.date),r.ut,r.style,r.po||"",N(r.plan),N(r.inq),v(r.cut),p(k.pc),v(k.dc),v(r.sew),p(k.ps),v(k.ds),N(r.daily),k.days,fd(r.on),fd(k.fin),lv==2?"LATE":lv==1?"SOON":"",ST[st],r.rem||""]);
+  o[st].push([r.line,fd(r.date),r.ut,r.style,r.po||"",N(r.plan),N(r.inq),v(effC(r).cut),p(k.pc),v(k.dc),v(effC(r).sew),p(k.ps),v(k.ds),N(r.daily),k.days,fd(r.on),fd(k.fin),lv==2?"LATE":lv==1?"SOON":"",ST[st],r.rem||""]);
 
  });
 
@@ -93,7 +93,7 @@ function pvRender(){
  const p0=pendFull,tot=new Set(p0.rows.map(r=>N(r.line))),p={...p0,rows:p0.rows.filter(r=>pvSel.has(N(r.line))),sel:pvSel.size<tot.size?pvSel:null};
  const pl=plan(p);let h="<b>ត្រួតពិនិត្យមុននាំចូល</b> · ថ្ងៃ "+fd(p.day)+"<br>";
  h+="➕ ថ្មី៖ <b>"+pl.add.length+"</b> ជួរ<br>"+lst(pl.add.map(i=>p.rows[i]),lbl,"var(--ok)")+(pl.add.length?"<br>":"");
- h+="🔄 Update៖ <b>"+pl.upd.length+"</b> ជួរ · មានការផ្លាស់ប្តូរ <b>"+pl.chg.length+"</b> · មិនប្តូរ "+pl.same+" (Cuttable, Sewing រក្សាទុក)<br>";
+ h+="🔄 Update៖ <b>"+pl.upd.length+"</b> ជួរ · មានការផ្លាស់ប្តូរ <b>"+pl.chg.length+"</b> · មិនប្តូរ "+pl.same+" (TCP, Sewing រក្សាទុក)<br>";
  h+=pl.chg.slice(0,40).map(c=>"<div style='padding-left:14px;margin:4px 0;line-height:1.5'>"+esc(lbl(p.rows[c.i]))+c.d.map(x=>"<div style='padding-left:14px;color:var(--mut);font-size:.82rem'>"+x[1]+"៖ "+esc(fv(x[0],x[2]))+" → <b style='color:var(--tx)'>"+esc(fv(x[0],x[3]))+"</b></div>").join("")+"</div>").join("")+(pl.chg.length>40?"<div style='padding-left:14px;color:var(--mut)'>... +"+(pl.chg.length-40)+"</div>":"")+(pl.chg.length?"<br>":"");
  if(pl.kept)h+="✎ Remark ដែលកែដោយដៃ រក្សា៖ <b>"+pl.kept+"</b> ជួរ<br>";
  if(pl.held.length)h+="🔒 Input QTY ដែលកែដោយដៃ ខុសពី Excel រក្សាលេខដៃ៖ <b>"+pl.held.length+"</b> ជួរ"+ex(pl.held,x=>lbl(x.o)+" — ដៃ "+N(x.o.inq).toLocaleString()+" / Excel "+N(x.b).toLocaleString())+"<br>";

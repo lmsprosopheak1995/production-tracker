@@ -47,7 +47,7 @@ function xInfo(r,k,rb){
   kv=(t,v)=>`<div><span>${t}</span><b>${v}</b></div>`;
  return `<div class="xi"><div class="xi-k">`
   +tile("Order Plan",N(r.plan).toLocaleString(),null,"x-led")
-  +(rb?tile("Cuttable 📊",N(rb.tcp).toLocaleString(),rb.pT?rb.tcp-rb.pT:null,"x-led x-l2","ពី Daily Report (Take Cutting Piece) · "+rb.tag):tile("Cuttable",has(r.cut)?N(r.cut).toLocaleString():"–",k.dc,"x-led x-l2"))
+  +(rb?tile("TCP 📊",N(rb.tcp).toLocaleString(),rb.pT?rb.tcp-rb.pT:null,"x-led x-l2","ពី Daily Report (Take Cutting Piece) · "+rb.tag):tile("TCP",has(r.cut)?N(r.cut).toLocaleString():"–",k.dc,"x-led x-l2"))
   +(rb&&rb.hasS?tile("Sewing 📊",N(rb.sew).toLocaleString(),rb.pS?rb.sew-rb.pS:null,"x-led x-l3","ពី Daily Report (Sewing) · "+rb.tag):tile("Sewing",has(r.sew)?N(r.sew).toLocaleString():"–",k.ds,"x-led x-l3"))
   +`</div><div class="xi-g">`
   +kv("Date",fd(r.date)||"–")+kv("OnLine",fd(r.on)||"–")
@@ -85,12 +85,12 @@ function rptOf(r){
  return x&&x.o.has?x.o:null;
 }
 /* TCP/Sew ក្នុងកាតមួយ = ជួរ «组 Line» ដែលត្រូវនឹង Line របស់កាតនោះ (ឧ. កាត Line 15 → ជួរដែល Line=15) · បើរបាយការណ៍គ្មាន Line នោះ ប្រើសរុបទាំងអស់ */
-function rptFor(o,r){
+function rptFor(o,r,fl){
  if(!o)return null;
  const nl=v=>{const s=String(v==null?"":v).trim().toLowerCase(),m=/^(?:line|l|线|组|no\.?|#)?\s*0*(\d+(?:\.\d+)?)\s*(?:线|号|组)?$/.exec(s);return m?String(+m[1]):s},
   ln=nl(r.line),
   eq=l=>{const a=nl(l);return a!==""&&ln!==""&&a===ln},
-  all=ls("prod_ui_rscope")==="all",
+  all=!fl&&ls("prod_ui_rscope")==="all",
   mT=o.ent.tcp.filter(e=>eq(e.l)),mS=o.ent.sew.filter(e=>eq(e.l)),mI=(o.ent.iron||[]).filter(e=>eq(e.l)),
   anyF=!all&&(mT.length>0||mS.length>0||mI.length>0),
   T=anyF?mT:o.ent.tcp,S=anyF?mS:o.ent.sew,I=anyF?mI:(o.ent.iron||[]),tf=anyF,sf=anyF,inf=anyF,
@@ -159,6 +159,21 @@ function rptMq(){
  rptMq();
 })();
 /* ស្លាកប្រភព: លេខ «ជាក់ស្តែង» ពី Daily Report (មានថ្ងៃ Update) បែងចែកពី «ផែនការ» ក្នុងតារាង */
+/* លេខ TCP/Sew ក្នុងតារាងធំ: ពី Daily Report (តាម Line នៃជួរ) បើមាន · បើអត់ប្រើលេខក្នុងតារាង */
+let effM=null;const effCh=new Map();
+function effCS(r){
+ try{
+  const m=rptMap();if(m!==effM){effM=m;effCh.clear()}
+  const key=[r.ut,r.style,r.line,r.inq,r.plan,r.cut,r.sew].join("|");
+  let v=effCh.get(key);
+  if(!v){
+   const rb=rptFor(rptOf(r),r,1);
+   v=rb&&rb.tf?{cut:Math.round(rb.tcp),sew:rb.hasS?Math.round(rb.sew):r.sew,rb}:{cut:r.cut,sew:r.sew,rb:null};
+   effCh.set(key,v);
+  }
+  return v;
+ }catch(e){return{cut:r.cut,sew:r.sew,rb:null}}
+}
 function rptStamp(o){
  const u=o.upd&&/^\d{4}-\d{2}-\d{2}/.test(o.upd)?o.upd.slice(0,10):"";
  let age=null;try{if(u){age=Math.round((new Date(tod()+"T00:00:00")-new Date(u+"T00:00:00"))/864e5)}}catch(e){}
