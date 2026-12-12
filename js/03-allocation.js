@@ -27,7 +27,7 @@ function alRender(){
   return `<tr><td>${esc(r.ut)}</td><td>${esc(r.style)}</td><td><span class="pill ${st}">${PL[st]}</span></td><td>${has?N(r.cut).toLocaleString():"–"}</td><td>${N(r.sew).toLocaleString()}</td><td><input class="din" type="number" inputmode="numeric" min="0" step="1" data-i="${i}" value="${esc(dv)}" oninput="alIn(this)" style="width:110px"></td><td id="alp_${i}"></td></tr>`;
  }).join("");
  $("act").textContent="ចែក Sewing តាម Contract · Line "+alLine+" · "+fd(dayD);
- $("acb").innerHTML=idx.length?`<table style="min-width:0"><thead><tr><th>Contract</th><th>Style</th><th>ស្ថានភាព</th><th>Cuttable</th><th>Sewing ឥឡូវ</th><th>ចែកថ្ងៃនេះ</th><th>Sewing ថ្មី</th></tr></thead><tbody>${body}</tbody></table>`:`<div style="padding:12px;color:var(--mut)">គ្មាន Contract កំពុងផលិតនៅ Line នេះទេ</div>`;
+ $("acb").innerHTML=idx.length?`<table style="min-width:0"><thead><tr><th>Contract</th><th>Style</th><th>ស្ថានភាព</th><th>TCP</th><th>Sewing ឥឡូវ</th><th>ចែកថ្ងៃនេះ</th><th>Sewing ថ្មី</th></tr></thead><tbody>${body}</tbody></table>`:`<div style="padding:12px;color:var(--mut)">គ្មាន Contract កំពុងផលិតនៅ Line នេះទេ</div>`;
  alUpd();
 }
 function alUpd(){
@@ -49,7 +49,7 @@ async function alSave(){
  if(!chg.length){msg("គ្មានអ្វីត្រូវរក្សាទុកទេ",1);return}
  chg.forEach(([i,t,old])=>{const r=rows[i],ns=N(r.sew)+(t-old);if(ns<0)neg++;else if(r.cut!==""&&r.cut!=null&&ns>N(r.cut))warn++});
  if(neg&&!await uiConfirm("Sewing របស់ "+neg+" Contract តិចជាងចំនួនដែលត្រូវដក (ប្រហែលជាអ្នកបានកែ Sewing ដោយដៃរួចហើយ)។\nយល់ព្រម = កែតែកំណត់ត្រាចែក ហើយទុក Sewing ដដែល\nបោះបង់ = បោះបង់"))return;
- if(warn&&!await uiConfirm(warn+" Contract មាន Sewing លើស Cuttable (⚠)។ រក្សាទុកដែរឬទេ?"))return;
+ if(warn&&!await uiConfirm(warn+" Contract មាន Sewing លើស TCP (⚠)។ រក្សាទុកដែរឬទេ?"))return;
  setPrev();
  chg.forEach(([i,t,old])=>{const r=rows[i],ns=N(r.sew)+(t-old);if(ns>=0)r.sew=ns;const a=r.al=r.al||{};if(t>0)a[dayD]=t;else delete a[dayD];if(!Object.keys(a).length)delete r.al});
  const Y=lineAlloc(alLine,dayD),D=daily[dayD]=daily[dayD]||{},e=D[alLine]=D[alLine]||{};

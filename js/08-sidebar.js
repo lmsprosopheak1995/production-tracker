@@ -59,7 +59,7 @@ function showOv(){
  const rk={run:0,oth:1,end:2};
  ix.sort((a,b)=>rk[stat(rows[a])]-rk[stat(rows[b])]||N(rows[a].line)-N(rows[b].line));
  const act=ix.filter(i=>stat(rows[i])!=="end"),sum=f=>act.reduce((a,i)=>a+N(rows[i][f]),0);
- const I=sum("inq"),C=sum("cut"),S=sum("sew"),P=sum("plan"),cnt={run:0,oth:0,end:0};
+ const sumE=f=>act.reduce((a,i)=>a+effN(rows[i],f),0),I=sum("inq"),C=sumE("cut"),S=sumE("sew"),P=sum("plan"),cnt={run:0,oth:0,end:0};
  ix.forEach(i=>{cnt[stat(rows[i])]++});
  const late=ix.filter(i=>lateLv(rows[i])===2).length,soon=ix.filter(i=>lateLv(rows[i])===1).length;
  $("ovh").textContent=(isL?"Line ":"Style ")+ovT.v;
@@ -67,10 +67,10 @@ function showOv(){
  const card=(v,t,col)=>`<div><b${col?` style="color:${col}"`:""}>${v}</b><span>${t}</span></div>`;
  const rowsH=ix.map(i=>{
   const r=rows[i],k=calc(r),st=stat(r),lv=lateLv(r,k);
-  return `<tr class="${st}"><td><span class="lk" onclick="openOv('line',${i})">${esc(r.line)}</span></td><td>${esc(r.ut)}</td><td class="st">${imgThumb(imgOf(r),r.line)}<span class="lk" onclick="openOv('style',${i})">${esc(r.style)}</span></td><td><span class="pill ${st}">${PL[st]}</span></td><td>${N(r.inq).toLocaleString()}</td><td>${esc(r.cut)}</td><td>${esc(r.sew)}</td><td class="pc ${pcc(k.ps)}" style="--p:${Math.min(100,Math.max(0,k.ps||0))}">${pf(k.ps)}</td><td class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</td><td style="white-space:nowrap">${updCell(r)}</td><td style="white-space:nowrap"><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button> <button type="button" onclick="openF(${i})" title="កែ">✎</button></td></tr>`;
+  return `<tr class="${st}"><td><span class="lk" onclick="openOv('line',${i})">${esc(r.line)}</span></td><td>${esc(r.ut)}</td><td class="st">${imgThumb(imgOf(r),r.line)}<span class="lk" onclick="openOv('style',${i})">${esc(r.style)}</span></td><td><span class="pill ${st}">${PL[st]}</span></td><td>${N(r.inq).toLocaleString()}</td><td>${r.cut===""&&!effC(r).rb?"":effN(r,"cut").toLocaleString()}</td><td>${r.sew===""&&!effC(r).rb?"":effN(r,"sew").toLocaleString()}</td><td class="pc ${pcc(k.ps)}" style="--p:${Math.min(100,Math.max(0,k.ps||0))}">${pf(k.ps)}</td><td class="${lv==2?"neg":lv==1?"warn":""}">${lv==2?"⚠ ":""}${fd(k.fin)||"–"}</td><td style="white-space:nowrap">${updCell(r)}</td><td style="white-space:nowrap"><button type="button" onclick="alHist(${i})" title="ប្រវត្តិចែក Sewing">🧾</button> <button type="button" onclick="openF(${i})" title="កែ">✎</button></td></tr>`;
  }).join("");
- $("ovb").innerHTML=`<div class="sum">${card(cnt.run+" / "+cnt.oth+" / "+cnt.end,"កំពុងផលិត / រង់ចាំ / បញ្ចប់")}${card(I.toLocaleString(),"Input QTY (មិនទាន់បញ្ចប់)")}${card(C.toLocaleString()+" · "+pf(pct(C,I)),"Cuttable")}${card(S.toLocaleString()+" · "+pf(pct(S,I)),"Sewing")}${card(late+" · "+soon,"ហួសកាលកំណត់ · ជិតដល់",late?"var(--bad)":soon?"var(--warn)":"")}</div>
-<div class="wrap" style="max-height:52vh;overflow:auto"><table style="min-width:880px"><thead><tr><th>Line</th><th>Contract</th><th>Style</th><th>ស្ថានភាព</th><th>Input</th><th>Cuttable</th><th>Sewing</th><th>% Sew</th><th>Finish date</th><th>អាប់ដេត</th><th>សកម្មភាព</th></tr></thead><tbody>${rowsH}</tbody></table></div>`;
+ $("ovb").innerHTML=`<div class="sum">${card(cnt.run+" / "+cnt.oth+" / "+cnt.end,"កំពុងផលិត / រង់ចាំ / បញ្ចប់")}${card(I.toLocaleString(),"Input QTY (មិនទាន់បញ្ចប់)")}${card(C.toLocaleString()+" · "+pf(pct(C,I)),"TCP")}${card(S.toLocaleString()+" · "+pf(pct(S,I)),"Sewing")}${card(late+" · "+soon,"ហួសកាលកំណត់ · ជិតដល់",late?"var(--bad)":soon?"var(--warn)":"")}</div>
+<div class="wrap" style="max-height:52vh;overflow:auto"><table style="min-width:880px"><thead><tr><th>Line</th><th>Contract</th><th>Style</th><th>ស្ថានភាព</th><th>Input</th><th>TCP</th><th>Sewing</th><th>% Sew</th><th>Finish date</th><th>អាប់ដេត</th><th>សកម្មភាព</th></tr></thead><tbody>${rowsH}</tbody></table></div>`;
 }
 function updCell(r){
  if(r.hl==="new")return '<span class="pill run" title="ថ្មីពី Upload ចុងក្រោយ">🆕 ថ្មី</span>';

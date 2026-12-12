@@ -612,11 +612,11 @@
     }).join('');
     const orph = P.orphan.length ? `<div class="rp-hint" style="margin-top:6px;color:var(--warn,#b45309)">⚠ Line ក្នុង Excel ដែលគ្មានជួរ Contract នេះក្នុងតារាង (នឹងមិន Apply)៖ ${P.orphan.map(([l, v]) => 'Line ' + E(l) + ' (' + F(v) + ')').join(' · ')}</div>` : '';
     return '<div style="font-weight:600;margin-bottom:6px">ជួរក្នុងតារាងចម្បង ធៀបនឹង Excel (តាម Line)</div>' +
-      tbl('<th>Line</th><th class="l">Style</th><th>Cuttable ក្នុងតារាង</th><th>Take Cutting Piece (Excel)</th><th>Sewing ក្នុងតារាង</th><th>Sewing (Excel)</th><th>ខុសគ្នា</th><th class="l">ស្ថានភាព</th>', bd) + orph +
+      tbl('<th>Line</th><th class="l">Style</th><th>TCP ក្នុងតារាង</th><th>Take Cutting Piece (Excel)</th><th>Sewing ក្នុងតារាង</th><th>Sewing (Excel)</th><th>ខុសគ្នា</th><th class="l">ស្ថានភាព</th>', bd) + orph +
       '<div class="rp-bar" style="margin-top:12px;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card)">' +
       '<b>✅ Apply ទៅតារាង៖</b>' +
       `<label style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-f="apsew"${ap.sew ? ' checked' : ''}> Sewing ← Sewing របស់ Line នោះ</label>` +
-      `<label style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-f="apcut"${ap.cut ? ' checked' : ''}> Cuttable ← Take Cutting Piece របស់ Line នោះ</label>` +
+      `<label style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-f="apcut"${ap.cut ? ' checked' : ''}> TCP ក្នុងតារាង ← Take Cutting Piece របស់ Line នោះ</label>` +
       `<label style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-f="apsize"${ap.size ? ' checked' : ''}> 📐 រក្សា Size ក្នុងជួរ</label>` +
       '<button type="button" class="p" data-a="apply">Apply</button></div>' +
       '<div class="rp-hint" style="margin-top:6px">ជួរណាមាន Line ជាន់គ្នា ឬគ្មានទិន្នន័យ Line នោះក្នុង Excel នឹងត្រូវរំលង (មិនសរសេរជាន់ 0) · អាចចុច ↩ ត្រឡប់ ក្នុងទំព័រចម្បង</div>';
@@ -624,7 +624,7 @@
   async function applyRows() {
     if (!cur) return;
     const P = cmpPlan(cur), ch = [];
-    if (!ap.sew && !ap.cut) { say('សូមជ្រើស Sewing ឬ Cuttable យ៉ាងហោចណាស់មួយ', 1); return; }
+    if (!ap.sew && !ap.cut) { say('សូមជ្រើស Sewing ឬ TCP យ៉ាងហោចណាស់មួយ', 1); return; }
     P.items.forEach(x => {
       if (x.dup) return;
       const r = rows[x.i], o = { i: x.i };
@@ -644,7 +644,7 @@
     const over = ch.filter(o => { const r = rows[o.i], c = 'cut' in o ? o.cut : r.cut, s = 'sew' in o ? o.sew : N(r.sew); return c !== '' && c != null && s > N(c); }).length;
     let t = 'Apply ទៅ ' + ch.length + ' ជួរ (Contract ' + cur.contract + ')?';
     if (al) t += '\n⚠ ' + al + ' ជួរមានកំណត់ត្រាចែក Sewing — Sewing នឹងជំនួសដោយតម្លៃ Excel ហើយកំណត់ត្រាចែកមិនត្រូវកែ';
-    if (over) t += '\n⚠ ' + over + ' ជួរ Sewing លើស Cuttable';
+    if (over) t += '\n⚠ ' + over + ' ជួរ Sewing លើស TCP';
     const nsz = ch.filter(o => 'sz' in o).length;
     if (nsz) t += '\n📐 រក្សា Size ក្នុង ' + nsz + ' ជួរ';
     if (!await uiConfirm(t)) return;

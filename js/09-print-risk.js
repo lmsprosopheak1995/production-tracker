@@ -11,11 +11,11 @@ function prtHtml(d,groups){
   let ti=0,tc=0,ts=0;
   const body=ix.map(i=>{
    const r=rows[i],k=calc(r),st=stat(r),lv=lateLv(r,k),left=dayN(k.fin);
-   ti+=N(r.inq);tc+=N(r.cut);ts+=N(r.sew);
+   ti+=N(r.inq);tc+=effN(r,"cut");ts+=effN(r,"sew");
    const al=lv===2?`<span class="bad">ហួសកំណត់${left!=null?" "+(-left)+" ថ្ងៃ":""}</span>`:lv===1?`<span class="warn">ជិតដល់${left!=null?" "+left+" ថ្ងៃ":""}</span>`:"";
-   return `<tr><td>${esc(r.line)}</td><td class="l">${esc(r.ut)}</td><td class="l">${esc(r.style)}</td><td>${PL[st]}</td><td>${n(r.inq)}</td><td>${n(r.cut)}</td><td>${pf(k.pc)}</td><td>${n(r.sew)}</td><td>${pf(k.ps)}</td><td>${fd(r.on)||"–"}</td><td>${fd(k.fin)||"–"}</td><td>${al}</td><td class="l">${esc(r.rem)}</td></tr>`;
+   return `<tr><td>${esc(r.line)}</td><td class="l">${esc(r.ut)}</td><td class="l">${esc(r.style)}</td><td>${PL[st]}</td><td>${n(r.inq)}</td><td>${n(effC(r).cut)}</td><td>${pf(k.pc)}</td><td>${n(effC(r).sew)}</td><td>${pf(k.ps)}</td><td>${fd(r.on)||"–"}</td><td>${fd(k.fin)||"–"}</td><td>${al}</td><td class="l">${esc(r.rem)}</td></tr>`;
   }).join("");
-  return `<section><h2>${esc(g.title)}</h2><div class="meta">របាយការណ៍ថ្ងៃ ${fd(d)} · ជួរមិនទាន់បញ្ចប់ ${ix.length}</div><table><thead><tr><th>Line</th><th>Contract</th><th>Style</th><th>ស្ថានភាព</th><th>Input QTY</th><th>Cuttable</th><th>% Cut</th><th>Sewing</th><th>% Sew</th><th>OnLine</th><th>Finish</th><th>ព្រមាន</th><th>Remark</th></tr></thead><tbody>${body}<tr><th colspan="4">សរុប</th><th>${n(ti)}</th><th>${n(tc)}</th><th>${pf(pct(tc,ti))}</th><th>${n(ts)}</th><th>${pf(pct(ts,ti))}</th><th colspan="4"></th></tr></tbody></table></section>`;
+  return `<section><h2>${esc(g.title)}</h2><div class="meta">របាយការណ៍ថ្ងៃ ${fd(d)} · ជួរមិនទាន់បញ្ចប់ ${ix.length}</div><table><thead><tr><th>Line</th><th>Contract</th><th>Style</th><th>ស្ថានភាព</th><th>Input QTY</th><th>TCP</th><th>% TCP</th><th>Sewing</th><th>% Sew</th><th>OnLine</th><th>Finish</th><th>ព្រមាន</th><th>Remark</th></tr></thead><tbody>${body}<tr><th colspan="4">សរុប</th><th>${n(ti)}</th><th>${n(tc)}</th><th>${pf(pct(tc,ti))}</th><th>${n(ts)}</th><th>${pf(pct(ts,ti))}</th><th colspan="4"></th></tr></tbody></table></section>`;
  }).join("");
 }
 function printReport(groups,d){
