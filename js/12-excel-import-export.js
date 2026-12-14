@@ -64,13 +64,25 @@ function mergeRow(o,r){
  return m;
 }
 const poOf=v=>String(v==null?"":v).split(/\r?\n/).map(s=>s.trim()).filter(Boolean).join(", ");
-const FL=[["po","PO"],["plan","Order Plan"],["inq","Input QTY"],["daily","Daily Output"],["days","Prod. days"],["on","OnLine date"],["fin","Finish date"],["rem","Remark"]];
+const FL=[["line","Line"],["po","PO"],["plan","Order Plan"],["inq","Input QTY"],["daily","Daily Output"],["days","Prod. days"],["on","OnLine date"],["fin","Finish date"],["rem","Remark"]];
 const fv=(k,v)=>k==="on"||k==="fin"?(fd(v)||"–"):k==="rem"||k==="po"?(String(v||"")||"–"):N(v).toLocaleString();
 const lst=(a,f,col)=>a.slice(0,50).map(x=>"<div style='padding-left:14px;color:"+col+"'>"+esc(f(x))+"</div>").join("")+(a.length>50?"<div style='padding-left:14px;color:var(--mut)'>... +"+(a.length-50)+"</div>":"");
 function plan(p){
  const ek=keys(rows),nk=keys(p.rows),em=new Map(ek.map((k,i)=>[k,i])),ns=new Set(nk),upd=[],add=[],gone=[];
- p.rows.forEach((r,i)=>em.has(nk[i])?upd.push(i):add.push(i));
- ek.forEach((k,i)=>{if(!ns.has(k)&&(!p.sel||p.sel.has(N(rows[i].line))))gone.push(rows[i])});
+ const add0=[];p.rows.forEach((r,i)=>em.has(nk[i])?upd.push(i):add0.push(i));
+ /* ជួរដែលផ្លាស់ទី Line ក្នុង Template ថ្មី (Contract+Style+Order Plan+Input ដូចគ្នា តែ Line ថ្មី) → ប្តូរ Line ជួរចាស់ ជំនួសការបង្កើតថ្មី + ជួរចាស់ស្ទួន */
+ const fullK=new Set(keys((typeof pendFull!=="undefined"&&pendFull?pendFull:p).rows)),stale=[];
+ ek.forEach((k,j)=>{if(!fullK.has(k))stale.push(j)});
+ const nsty=s=>String(s||"").replace(/\s+/g,"").toLowerCase(),nut=s=>String(s||"").trim().toLowerCase(),
+  utEq=(a,b)=>{a=nut(a);b=nut(b);return !!a&&!!b&&(a===b||a.startsWith(b)||b.startsWith(a))},
+  mov=[],usedS=new Set();
+ add0.forEach(i=>{
+  const r=p.rows[i];
+  const c=stale.filter(j=>{const o=rows[j];return !usedS.has(j)&&nsty(o.style)===nsty(r.style)&&utEq(o.ut,r.ut)&&N(o.line)!==N(r.line)&&N(o.plan)===N(r.plan)&&N(o.inq)===N(r.inq)});
+  if(!c.length){add.push(i);return}
+  usedS.add(c[0]);mov.push({i,j:c[0]});
+ });
+ ek.forEach((k,i)=>{if(!ns.has(k)&&!usedS.has(i)&&(!p.sel||p.sel.has(N(rows[i].line))))gone.push(rows[i])});
  const dup=add.filter(i=>{const r=p.rows[i];return gone.some(o=>o.ut===r.ut&&(o.style===r.style||o.line==r.line))});
  const kept=upd.filter(i=>rows[em.get(nk[i])].remManual).length;
  const held=upd.filter(i=>{const o=rows[em.get(nk[i])];return o.inqManual&&N(o.inq)!==N(p.rows[i].inq)}).map(i=>({o:rows[em.get(nk[i])],b:p.rows[i].inq}));
@@ -86,7 +98,8 @@ function plan(p){
   });
   d.length?chg.push({i,d}):same++;
  });
- return{upd,add,gone,dup,kept,held,chg,same,em,nk};
+ mov.forEach(m=>{const o=rows[m.j],r=p.rows[m.i],d=[];FL.forEach(([k,n])=>{if(k==="rem"&&o.remManual)return;if(k==="po"&&!("po" in r))return;const a=o[k],b=r[k],df=(k==="on"||k==="fin"||k==="rem"||k==="po")?String(a||"")!==String(b||""):N(a)!==N(b);if(df)d.push([k,n,a,b])});m.d=d});
+ return{upd,add,gone,dup,kept,held,chg,same,em,nk,mov};
 }
 const lbl=r=>"Line "+r.line+" · "+r.ut+" · "+(r.style||"");
 const ex=(a,f)=>a.slice(0,5).map(x=>"<div style='color:var(--mut);padding-left:14px'>"+esc(f(x))+"</div>").join("")+(a.length>5?"<div style='color:var(--mut);padding-left:14px'>... +"+(a.length-5)+"</div>":"");
@@ -99,6 +112,7 @@ function pvRender(){
  h+=pl.chg.slice(0,40).map(c=>"<div style='padding-left:14px;margin:4px 0;line-height:1.5'>"+esc(lbl(p.rows[c.i]))+c.d.map(x=>"<div style='padding-left:14px;color:var(--mut);font-size:.82rem'>"+x[1]+"៖ "+esc(fv(x[0],x[2]))+" → <b style='color:var(--tx)'>"+esc(fv(x[0],x[3]))+"</b></div>").join("")+"</div>").join("")+(pl.chg.length>40?"<div style='padding-left:14px;color:var(--mut)'>... +"+(pl.chg.length-40)+"</div>":"")+(pl.chg.length?"<br>":"");
  if(pl.kept)h+="✎ Remark ដែលកែដោយដៃ រក្សា៖ <b>"+pl.kept+"</b> ជួរ<br>";
  if(pl.held.length)h+="🔒 Input QTY ដែលកែដោយដៃ ខុសពី Excel រក្សាលេខដៃ៖ <b>"+pl.held.length+"</b> ជួរ"+ex(pl.held,x=>lbl(x.o)+" — ដៃ "+N(x.o.inq).toLocaleString()+" / Excel "+N(x.b).toLocaleString())+"<br>";
+ if(pl.mov.length)h+="🔀 ប្តូរ Line ជួរចាស់ (Contract+Style+Plan+Input ដូចគ្នា តែ Line ថ្មី ក្នុង Template)៖ <b>"+pl.mov.length+"</b> ជួរ"+ex(pl.mov,m=>"Line "+rows[m.j].line+" → "+p.rows[m.i].line+" · "+p.rows[m.i].ut+" · "+(p.rows[m.i].style||""))+"<br>";
  if(pl.gone.length)h+="📌 មិនមានក្នុង file ថ្មី តែរក្សាទុក៖ <b>"+pl.gone.length+"</b> ជួរ"+ex(pl.gone,lbl)+"<br>";
  if(pl.dup.length)h+="<span style='color:var(--warn)'>⚠ អាចស្ទួន៖ <b>"+pl.dup.length+"</b> ជួរ (Line ឬ Style ប្រែក្នុង Excel ជួរចាស់នៅដដែល)</span>"+ex(pl.dup,i=>lbl(p.rows[i]))+"<br>";
  $("pvb").innerHTML=pvChooser(p0)+h;pend=p;
@@ -116,13 +130,22 @@ function applyImp(){
   r.hlc=mc.length?mc:undefined;
   r.hlf=mc.length?mc.map(x=>(FL.find(f=>f[0]===x[0])||[0,x[0]])[1]).join(", "):undefined;
  });
- const hs={t:new Date().toLocaleString("en-GB"),nw:pl.add.map(i=>lbl(p.rows[i])),ch:pl.chg.map(c=>({l:lbl(p.rows[c.i]),d:c.d.map(x=>[x[0],x[2],x[3]])}))};
+ pl.mov.forEach(m=>{
+  const r=p.rows[m.i],o=old[m.j],pv0=(o.hlc||[]).map(x=>x.slice());
+  m.d.forEach(x=>{const e=pv0.find(y=>y[0]===x[0]);if(e)e[2]=x[3];else pv0.push([x[0],x[2],x[3]])});
+  const mc=pv0.filter(x=>fv(x[0],x[1])!==fv(x[0],x[2]));
+  r.hl=o.hl==="new"?"new":(mc.length?"chg":undefined);
+  r.hlc=mc.length?mc:undefined;
+  r.hlf=mc.length?mc.map(x=>(FL.find(f=>f[0]===x[0])||[0,x[0]])[1]).join(", "):undefined;
+ });
+ const hs={t:new Date().toLocaleString("en-GB"),nw:pl.add.map(i=>lbl(p.rows[i])),ch:pl.chg.map(c=>({l:lbl(p.rows[c.i]),d:c.d.map(x=>[x[0],x[2],x[3]])})).concat(pl.mov.map(m=>({l:"ប្តូរ Line · "+lbl(p.rows[m.i]),d:m.d.map(x=>[x[0],x[2],x[3]])})))};
  if(hs.nw.length||hs.ch.length){hist.unshift(hs);hist=hist.slice(0,30);saveHist()}
  pl.upd.forEach(i=>{const j=pl.em.get(pl.nk[i]);rows[j]=mergeRow(rows[j],p.rows[i])});
+ pl.mov.forEach(m=>{rows[m.j]=mergeRow(rows[m.j],p.rows[m.i])});
  pl.add.forEach(i=>rows.push(p.rows[i]));
  try{localStorage.setItem("prod_upl","Upload: "+new Date().toLocaleString("en-GB"))}catch(e){}
  sel.clear();persist();render();pv.close();pend=null;
- msg("ថ្ងៃ "+fd(p.day)+" · ថ្មី "+pl.add.length+" · Update "+pl.upd.length+(pl.held.length?" · 🔒 រក្សា Input QTY ដៃ "+pl.held.length:""));
+ msg("ថ្ងៃ "+fd(p.day)+" · ថ្មី "+pl.add.length+" · Update "+pl.upd.length+(pl.mov.length?" · ប្តូរ Line "+pl.mov.length:"")+(pl.held.length?" · 🔒 រក្សា Input QTY ដៃ "+pl.held.length:""));
 }
 function imp(f){
  if(!f)return;
