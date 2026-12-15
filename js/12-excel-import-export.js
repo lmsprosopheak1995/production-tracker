@@ -87,7 +87,14 @@ function plan(p){
   if(!c.length){add.push(i);return}
   usedS.add(c[0]);mov.push({i,j:c[0]});
  });
- ek.forEach((k,i)=>{if(!ns.has(k)&&!usedS.has(i)&&(!p.sel||p.sel.has(N(rows[i].line))))gone.push(rows[i])});
+ /* ជួរចាស់ដែលមានជួរដូចគ្នាស្រាប់នៅ Line ថ្មី (កើតពីការនាំចូលមុន ដែលបង្កើតថ្មី ហើយទុកជួរចាស់) → ជួរស្ទួន នឹងលុប */
+ const allP=(typeof pendFull!=="undefined"&&pendFull?pendFull:p).rows,allNk=keys(allP),sd=[],sdS=new Set();
+ stale.forEach(j=>{
+  if(usedS.has(j))return;const o=rows[j];
+  const t=allP.findIndex((r,ti)=>{const jj=em.get(allNk[ti]);return jj!=null&&jj!==j&&(!p.sel||p.sel.has(N(r.line)))&&nsty(o.style)===nsty(r.style)&&utEq(o.ut,r.ut)&&N(o.line)!==N(r.line)&&N(o.plan)===N(r.plan)&&N(o.inq)===N(r.inq)});
+  if(t>=0){sd.push({j,t});sdS.add(j)}
+ });
+ ek.forEach((k,i)=>{if(!ns.has(k)&&!usedS.has(i)&&!sdS.has(i)&&(!p.sel||p.sel.has(N(rows[i].line))))gone.push(rows[i])});
  const dup=add.filter(i=>{const r=p.rows[i];return gone.some(o=>o.ut===r.ut&&(o.style===r.style||o.line==r.line))});
  const kept=upd.filter(i=>{const o=rows[em.get(nk[i])];return o.remManual&&String(o.rem||"")!==String(p.rows[i].rem||"")}).length;
  const held=upd.filter(i=>{const o=rows[em.get(nk[i])];return o.inqManual&&N(o.inq)!==N(p.rows[i].inq)}).map(i=>({o:rows[em.get(nk[i])],b:p.rows[i].inq}));
@@ -102,19 +109,21 @@ function plan(p){
   d.length?chg.push({i,d}):same++;
  });
  mov.forEach(m=>{const o=rows[m.j],r=p.rows[m.i],d=[];FL.forEach(([k,n])=>{if(k==="po"&&!("po" in r))return;const a=o[k],b=r[k],df=(k==="on"||k==="fin"||k==="rem"||k==="po")?String(a||"")!==String(b||""):N(a)!==N(b);if(df)d.push([k,n,a,b])});m.d=d});
- return{upd,add,gone,dup,kept,held,chg,same,em,nk,mov};
+ return{upd,add,gone,dup,kept,held,chg,same,em,nk,mov,sd};
 }
+const allPv=p=>(typeof pendFull!=="undefined"&&pendFull?pendFull:p).rows;
 const lbl=r=>"Line "+r.line+" · "+r.ut+" · "+(r.style||"");
 const ex=(a,f)=>a.slice(0,5).map(x=>"<div style='color:var(--mut);padding-left:14px'>"+esc(f(x))+"</div>").join("")+(a.length>5?"<div style='color:var(--mut);padding-left:14px'>... +"+(a.length-5)+"</div>":"");
 function showPv(p0){pendFull=p0;pvSel=new Set(p0.rows.map(r=>N(r.line)));pvRender();pv.showModal()}
 function pvRender(){
  const p0=pendFull,tot=new Set(p0.rows.map(r=>N(r.line))),p={...p0,rows:p0.rows.filter(r=>pvSel.has(N(r.line))),sel:pvSel.size<tot.size?pvSel:null};
- const pl=plan(p);let h="<b>ត្រួតពិនិត្យមុននាំចូល</b> · ថ្ងៃ "+fd(p.day)+"<br>";
+ const pl=plan(p);let h="<b>ត្រួតពិនិត្យមុននាំចូល</b> · ថ្ងៃ "+fd(p.day)+" <small style=\"color:var(--mut)\">· ក្បួនថ្មី v3: Template ជំនួសគ្រប់យ៉ាង · រកជួរផ្លាស់ទី Line · លុបជួរស្ទួនចាស់</small><br>";
  h+="➕ ថ្មី៖ <b>"+pl.add.length+"</b> ជួរ<br>"+lst(pl.add.map(i=>p.rows[i]),lbl,"var(--ok)")+(pl.add.length?"<br>":"");
  h+="🔄 Update៖ <b>"+pl.upd.length+"</b> ជួរ · មានការផ្លាស់ប្តូរ <b>"+pl.chg.length+"</b> · មិនប្តូរ "+pl.same+" (ផ្អែកតាម Template ទាំងអស់ · TCP, Sewing ក្នុងតារាងមិនមានក្នុង Template)<br>";
  h+=pl.chg.slice(0,40).map(c=>"<div style='padding-left:14px;margin:4px 0;line-height:1.5'>"+esc(lbl(p.rows[c.i]))+c.d.map(x=>"<div style='padding-left:14px;color:var(--mut);font-size:.82rem'>"+x[1]+"៖ "+esc(fv(x[0],x[2]))+" → <b style='color:var(--tx)'>"+esc(fv(x[0],x[3]))+"</b></div>").join("")+"</div>").join("")+(pl.chg.length>40?"<div style='padding-left:14px;color:var(--mut)'>... +"+(pl.chg.length-40)+"</div>":"")+(pl.chg.length?"<br>":"");
  if(pl.kept)h+="🔓 Remark ដែលកែដោយដៃ ត្រូវជំនួសតាម Template៖ <b>"+pl.kept+"</b> ជួរ<br>";
  if(pl.held.length)h+="🔓 Input QTY ដែលកែដោយដៃ ត្រូវជំនួសតាម Template៖ <b>"+pl.held.length+"</b> ជួរ"+ex(pl.held,x=>lbl(x.o)+" — ដៃ "+N(x.o.inq).toLocaleString()+" → Excel "+N(x.b).toLocaleString())+"<br>";
+ if(pl.sd.length)h+="🗑 ជួរចាស់ស្ទួន (បានមានជួរដូចគ្នានៅ Line ថ្មីក្នុង Template ហើយ) នឹងលុប៖ <b>"+pl.sd.length+"</b> ជួរ"+ex(pl.sd,x=>"Line "+rows[x.j].line+" → "+allPv(p)[x.t].line+" · "+rows[x.j].ut+" · "+(rows[x.j].style||""))+"<br>";
  if(pl.mov.length)h+="🔀 ប្តូរ Line ជួរចាស់ (Contract+Style+Plan+Input ដូចគ្នា តែ Line ថ្មី ក្នុង Template)៖ <b>"+pl.mov.length+"</b> ជួរ"+ex(pl.mov,m=>"Line "+rows[m.j].line+" → "+p.rows[m.i].line+" · "+p.rows[m.i].ut+" · "+(p.rows[m.i].style||""))+"<br>";
  if(pl.gone.length)h+="📌 មិនមានក្នុង file ថ្មី តែរក្សាទុក៖ <b>"+pl.gone.length+"</b> ជួរ"+ex(pl.gone,lbl)+"<br>";
  if(pl.dup.length)h+="<span style='color:var(--warn)'>⚠ អាចស្ទួន៖ <b>"+pl.dup.length+"</b> ជួរ (Line ឬ Style ប្រែក្នុង Excel ជួរចាស់នៅដដែល)</span>"+ex(pl.dup,i=>lbl(p.rows[i]))+"<br>";
@@ -142,13 +151,15 @@ function applyImp(){
   r.hlf=mc.length?mc.map(x=>(FL.find(f=>f[0]===x[0])||[0,x[0]])[1]).join(", "):undefined;
  });
  const hs={t:new Date().toLocaleString("en-GB"),nw:pl.add.map(i=>lbl(p.rows[i])),ch:pl.chg.map(c=>({l:lbl(p.rows[c.i]),d:c.d.map(x=>[x[0],x[2],x[3]])})).concat(pl.mov.map(m=>({l:"ប្តូរ Line · "+lbl(p.rows[m.i]),d:m.d.map(x=>[x[0],x[2],x[3]])})))};
+ pl.sd.forEach(x=>hs.ch.push({l:"លុបជួរស្ទួនចាស់ · "+lbl(old[x.j]),d:[]}));
  if(hs.nw.length||hs.ch.length){hist.unshift(hs);hist=hist.slice(0,30);saveHist()}
  pl.upd.forEach(i=>{const j=pl.em.get(pl.nk[i]);rows[j]=mergeRow(rows[j],p.rows[i])});
  pl.mov.forEach(m=>{rows[m.j]=mergeRow(rows[m.j],p.rows[m.i])});
+ pl.sd.map(x=>x.j).sort((a,b)=>b-a).forEach(j=>rows.splice(j,1));
  pl.add.forEach(i=>rows.push(p.rows[i]));
  try{localStorage.setItem("prod_upl","Upload: "+new Date().toLocaleString("en-GB"))}catch(e){}
  sel.clear();persist();render();pv.close();pend=null;
- msg("ថ្ងៃ "+fd(p.day)+" · ថ្មី "+pl.add.length+" · Update "+pl.upd.length+(pl.mov.length?" · ប្តូរ Line "+pl.mov.length:"")+(pl.held.length?" · 🔓 ជំនួស Input ដៃ "+pl.held.length:""));
+ msg("ថ្ងៃ "+fd(p.day)+" · ថ្មី "+pl.add.length+" · Update "+pl.upd.length+(pl.mov.length?" · ប្តូរ Line "+pl.mov.length:"")+(pl.sd.length?" · លុបស្ទួន "+pl.sd.length:"")+(pl.held.length?" · 🔓 ជំនួស Input ដៃ "+pl.held.length:""));
 }
 function imp(f){
  if(!f)return;
