@@ -100,7 +100,7 @@
       '<div class="sh-bar"><input id="shQ" type="search" placeholder="ស្វែងរក PO / Contract / Style..." value="' + E(q) + '">' +
       '<select id="shF"><option value="">ស្ថានភាពទាំងអស់</option>' + Object.keys(PS).map(k => '<option value="' + k + '"' + (fil === k ? ' selected' : '') + '>' + PS[k][0] + '</option>').join('') + '</select>' +
       '<select id="shC"><option value="">ម្ចាស់ការងារទាំងអស់</option><option value="__own"' + (cli === '__own' ? ' selected' : '') + '>ផលិតខ្លួនឯង</option>' + clients.map(c => '<option value="' + E(c) + '"' + (cli === c ? ' selected' : '') + '>🏭 ' + E(c) + '</option>').join('') + '</select>' +
-      '<button type="button" data-a="new">+ Shipment ថ្មី</button><button type="button" data-a="xls">📊 Excel</button><button type="button" data-a="reload">🔄 ទាញថ្មី</button></div>' +
+      '<button type="button" data-a="new">+ Shipment ថ្មី</button><button type="button" data-a="upo" title="នាំចូល PO ពី Excel (PO, ចំនួន, ថ្ងៃដឹក) ជា Shipment">⬆ Upload PO</button><button type="button" data-a="xls">📊 Excel</button><button type="button" data-a="reload">🔄 ទាញថ្មី</button></div>' +
       '<div class="wrap" style="max-height:none"><table style="min-width:1080px"><thead><tr><th class="l">PO</th><th class="l">ម្ចាស់ការងារ</th><th class="l">Contract</th><th class="l">Style</th><th>Order Plan</th><th>Sewing</th><th>ដឹករួច</th><th>ផែនការដឹក</th><th>នៅសល់</th><th>% ដឹក</th><th>ស្ថានភាព</th><th>ដឹកចុងក្រោយ</th><th></th></tr></thead><tbody>' +
       (rowsH || '<tr><td colspan="13" style="padding:30px;color:var(--mut)">មិនមាន PO — បញ្ចូលលេខ PO ក្នុងជួរផលិតកម្ម ឬ Upload Template ដែលមាន PO</td></tr>') + '</tbody></table></div>';
   }
@@ -245,6 +245,159 @@
     ifrm.close(); await load(); draw(); say('✔ បានរក្សាទុក');
   }
 
+  /* ---------- Upload PO (Excel) → Shipment ---------- */
+  const PF = [['po', 'PO *'], ['qty', 'ចំនួន *'], ['date', 'ថ្ងៃដឹក'], ['no', 'Shipment No'], ['dest', 'គោលដៅ'], ['ct', 'កេស'], ['inv', 'Invoice'], ['cn', 'Container/BL'], ['tr', 'ដឹកជញ្ជូន'], ['st', 'ស្ថានភាព'], ['rm', 'កំណត់ចំណាំ']];
+  const PA = {
+    po: [[/^(po|purchaseorder|pono|ponumber|订单号|采购单|采购订单|po号)/]],
+    qty: [[/shipqty|shipmentqty|shipquantity|出货数|发货数|交货数|交货量/], [/qty|quantity|pcs|pieces|数量|件数|订单数|订量|ចំនួន/, /unitprice|price|amount|cartonqty/]],
+    date: [[/shipdate|shippingdate|shipmentdate|etd|exfactory|exfty|出货日期|发货日期|交货日期|ថ្ងៃដឹក/], [/deliver|dd|交期|duedate|date|日期/, /orderdate|下单|订单日期|issue/]],
+    no: [[/shipmentno|shipno|shipmentnumber|出货单号|装运/]],
+    dest: [[/destination|dest|country|国家|目的|គោលដៅ/]],
+    ct: [[/carton|ctn|箱数|កេស/]],
+    inv: [[/invoice|inv|发票/]],
+    cn: [[/container|^bl|bl$|awb|柜号|提单/]],
+    tr: [[/transport|shipvia|shipmode|运输|方式/]],
+    st: [[/^status|状态|ស្ថានភាព/]],
+    rm: [[/remark|note|备注|comment|កំណត់ចំណាំ/]]
+  };
+  const nh = v => String(v == null ? '' : v).toLowerCase().replace(/[\s_\-\/\\().:：#*]+/g, '');
+  const numOf = v => { if (typeof v === 'number') return v; const m = String(v == null ? '' : v).replace(/[,\s]/g, '').match(/-?\d+(\.\d+)?/); return m ? +m[0] : 0; };
+  function dOf(v) {
+    if (typeof v === 'number') return v > 20000 ? new Date(Math.floor(v - 25569) * 864e5).toISOString().slice(0, 10) : '';
+    const t = String(v == null ? '' : v).trim(), z = x => String(x).padStart(2, '0'), ok = (y, m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 2000 && y <= 2100;
+    let m = /^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})(?!\d)/.exec(t); if (m && ok(+m[1], +m[2], +m[3])) return m[1] + '-' + z(m[2]) + '-' + z(m[3]);
+    m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})(?!\d)/.exec(t); if (m && ok(+m[3], +m[2], +m[1])) return m[3] + '-' + z(m[2]) + '-' + z(m[1]);
+    return '';
+  }
+  function mapRow(row) {
+    const map = {}, used = new Set();
+    PF.forEach(([k]) => {
+      for (const [yes, no] of PA[k]) {
+        const c = row.findIndex((v, i) => !used.has(i) && v !== '' && yes.test(nh(v)) && !(no && no.test(nh(v))));
+        if (c >= 0) { map[k] = c; used.add(c); return; }
+      }
+    });
+    return map;
+  }
+  function detect(aoa) {
+    let best = { hr: 0, map: {}, sc: -1 };
+    for (let hr = 0; hr < Math.min(40, aoa.length); hr++) {
+      const map = mapRow(aoa[hr] || []);
+      const sc = Object.keys(map).length + (map.po != null && map.qty != null ? 10 : 0);
+      if (sc > best.sc) best = { hr, map, sc };
+    }
+    return best;
+  }
+  const mTr = v => { const s = nh(v); return /sea|ocean|海|ទឹក/.test(s) ? 'sea' : /air|空|អាកាស/.test(s) ? 'air' : /land|truck|road|陆|គោក/.test(s) ? 'land' : null; };
+  const mSt = (v, d) => { const s = nh(v); return !s ? d : /deliver|arriv|ដល់|已送达|签收/.test(s) ? 'delivered' : /ship|ដឹក|已出货|已发货/.test(s) ? 'shipped' : /plan|ផែនការ|计划|待/.test(s) ? 'planned' : d; };
+  function build_rows(imp) {
+    const { aoa, hr, map } = imp, out = [], seen = new Set(), used = new Set(ships.map(s => s.shipment_no)), cnt = new Map();
+    const exist = new Set(ships.map(s => s.po_no + '|' + s.ship_date + '|' + n(s.qty)));
+    ships.forEach(s => cnt.set(s.po_no, (cnt.get(s.po_no) || 0) + 1));
+    const g = (r, k) => (map[k] == null || map[k] < 0 ? '' : r[map[k]]);
+    for (let i = hr + 1; i < aoa.length; i++) {
+      const r = aoa[i] || [];
+      if (!r.some(v => v !== '' && v != null)) continue;
+      const raw = g(r, 'po'), po = String(raw == null ? '' : raw).trim();
+      if (!po) continue; /* ជួរសរុប / ជួរគ្មាន PO រំលង */
+      const o = { i: i + 1, po, st: 'new', note: '' };
+      const qty = numOf(g(r, 'qty'));
+      if (/[\n,;，；]/.test(po) && po.split(/[\n,;，；]+/).filter(Boolean).length > 1) { o.st = 'bad'; o.note = 'PO ច្រើនក្នុងក្រឡាតែមួយ'; }
+      else if (qty <= 0) { o.st = 'bad'; o.note = 'ចំនួន 0 ឬអត់មាន'; }
+      let date = dOf(g(r, 'date')); if (!date) { date = today(); if (o.st === 'new') o.note = '⚠ គ្មានថ្ងៃ → ថ្ងៃនេះ'; }
+      o.qty = qty; o.date = date;
+      let no = String(g(r, 'no') == null ? '' : g(r, 'no')).trim();
+      if (o.st !== 'bad') {
+        const key = po + '|' + date + '|' + qty;
+        if (exist.has(key) || seen.has(key) || (no && ships.some(s => s.shipment_no === no && s.po_no === po))) { o.st = 'dup'; o.note = exist.has(key) || (no && used.has(no)) ? 'មានរួចក្នុងប្រព័ន្ធ' : 'ស្ទួនក្នុងឯកសារ'; }
+        seen.add(key);
+        if (!no) { let k = cnt.get(po) || 0; do { k++; no = po + '-S' + String(k).padStart(2, '0'); } while (used.has(no)); cnt.set(po, k); }
+        else if (used.has(no) && o.st !== 'dup') { let k = 1, b = no; do { k++; no = b + '-' + k; } while (used.has(no)); o.note = (o.note ? o.note + ' · ' : '') + 'ប្តូរលេខ Shipment (ស្ទួន)'; }
+        used.add(no);
+      }
+      o.no = no || '–';
+      o.rec = { shipment_no: no, po_no: po, ship_date: date, qty, cartons: g(r, 'ct') === '' ? null : n(numOf(g(r, 'ct'))), invoice_no: String(g(r, 'inv') || '').trim() || null, container_no: String(g(r, 'cn') || '').trim() || null, transport: g(r, 'tr') === '' ? null : mTr(g(r, 'tr')), destination: String(g(r, 'dest') || '').trim() || null, status: mSt(g(r, 'st'), imp.def), remark: String(g(r, 'rm') || '').trim() || null };
+      out.push(o);
+    }
+    return out;
+  }
+
+  let imp = null, pdlg = null, pfile = null;
+  function ensureImp() {
+    if (pdlg) return pdlg;
+    pdlg = document.createElement('dialog'); pdlg.id = 'shPoImp'; pdlg.style.cssText = 'max-width:1000px;width:96%;max-height:92vh;overflow:auto';
+    document.body.appendChild(pdlg);
+    pdlg.addEventListener('change', e => {
+      const t = e.target, f = t.dataset.f; if (!imp || !f) return;
+      if (f === 'sheet') { imp.sheet = t.value; setSheet(); }
+      else if (f === 'hr') { imp.hr = +t.value; imp.map = mapRow(imp.aoa[imp.hr] || []); }
+      else if (f.startsWith('m_')) { imp.map[f.slice(2)] = t.value === '' ? null : +t.value; }
+      else if (f === 'def') imp.def = t.value;
+      else if (f === 'skipdup') imp.skip = t.checked;
+      impDraw();
+    });
+    pdlg.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a === 'pcancel') pdlg.close();
+      else if (b.dataset.a === 'pgo') impGo();
+    });
+    return pdlg;
+  }
+  function setSheet() {
+    const ws = imp.wb.Sheets[imp.sheet];
+    imp.aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+    const d = detect(imp.aoa); imp.hr = d.hr; imp.map = d.map;
+  }
+  function impDraw() {
+    const rows = build_rows(imp), cnt = k => rows.filter(r => r.st === k).length;
+    const add = rows.filter(r => r.st === 'new' || (r.st === 'dup' && !imp.skip));
+    const sel = (k, cur) => '<select data-f="m_' + k + '"><option value="">– មិនប្រើ –</option>' + (imp.aoa[imp.hr] || []).map((v, i) => '<option value="' + i + '"' + (cur === i ? ' selected' : '') + '>' + E(String.fromCharCode(65 + (i % 26)) + (i > 25 ? i : '') + ' · ' + String(v).slice(0, 24)) + '</option>').join('') + '</select>';
+    const tbl = rows.slice(0, 200).map(r => '<tr><td>' + r.i + '</td><td class="l"><b>' + E(r.po) + '</b></td><td>' + fdate(r.date) + '</td><td>' + (r.qty ? fmt(r.qty) : '–') + '</td><td class="l">' + E(r.no) + '</td><td class="l">' + E(r.rec ? r.rec.destination || '–' : '–') + '</td><td>' + E(r.rec ? ST[r.rec.status] : '–') + '</td><td class="l" style="color:' + (r.st === 'bad' ? 'var(--bad,#c62828)' : r.st === 'dup' ? 'var(--mut,#6b7280)' : 'var(--ok,#2e7d32)') + '">' + (r.st === 'new' ? '✔ ថ្មី' : r.st === 'dup' ? '⏭ ' : '✖ ') + E(r.note) + '</td></tr>').join('');
+    pdlg.innerHTML = '<div style="font-weight:700;font-size:1.05rem;margin-bottom:8px">⬆ Upload PO → Shipment · ' + E(imp.name) + '</div>' +
+      '<div class="sh-bar"><label>សន្លឹក <select data-f="sheet">' + imp.wb.SheetNames.map(s => '<option' + (s === imp.sheet ? ' selected' : '') + '>' + E(s) + '</option>').join('') + '</select></label>' +
+      '<label>ជួរក្បាលតារាង <select data-f="hr">' + imp.aoa.slice(0, 40).map((r, i) => '<option value="' + i + '"' + (i === imp.hr ? ' selected' : '') + '>' + (i + 1) + ' · ' + E(r.filter(v => v !== '').slice(0, 3).join(' | ').slice(0, 40)) + '</option>').join('') + '</select></label>' +
+      '<label>ស្ថានភាព (បើគ្មានជួរ) <select data-f="def"><option value="planned"' + (imp.def === 'planned' ? ' selected' : '') + '>ផែនការ</option><option value="shipped"' + (imp.def === 'shipped' ? ' selected' : '') + '>បានដឹក</option></select></label>' +
+      '<label style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" data-f="skipdup"' + (imp.skip ? ' checked' : '') + '> រំលង Shipment ដែលមានរួច</label></div>' +
+      '<div class="g" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px">' + PF.map(([k, t]) => '<label>' + t + sel(k, imp.map[k]) + '</label>').join('') + '</div>' +
+      '<div class="sum"><div><b>' + rows.length + '</b><span>ជួរក្នុងឯកសារ</span></div><div><b style="color:var(--ok,#2e7d32)">' + cnt('new') + '</b><span>ថ្មី</span></div><div><b>' + cnt('dup') + '</b><span>មានរួច</span></div><div><b style="color:var(--bad,#c62828)">' + cnt('bad') + '</b><span>មិនត្រឹមត្រូវ</span></div><div><b>' + fmt(add.reduce((a, r) => a + r.qty, 0)) + '</b><span>ចំនួនសរុបនឹងនាំចូល</span></div></div>' +
+      (imp.map.po == null || imp.map.qty == null ? '<div style="color:var(--bad,#c62828);margin:6px 0">សូមជ្រើសជួរ PO និង ចំនួន</div>' : '') +
+      '<div class="wrap" style="max-height:44vh;overflow:auto"><table style="min-width:760px"><thead><tr><th>ជួរ Excel</th><th class="l">PO</th><th>ថ្ងៃដឹក</th><th>ចំនួន</th><th class="l">Shipment No</th><th class="l">គោលដៅ</th><th>ស្ថានភាព</th><th class="l">លទ្ធផល</th></tr></thead><tbody>' + (tbl || '<tr><td colspan="8" style="padding:16px;color:var(--mut)">គ្មានជួរ — ពិនិត្យ «ជួរក្បាលតារាង» និងជួរ PO/ចំនួន</td></tr>') + '</tbody></table></div>' +
+      (rows.length > 200 ? '<div style="color:var(--mut);margin-top:4px">បង្ហាញ 200 ជួរដំបូង (នាំចូលទាំងអស់)</div>' : '') +
+      '<div class="ft" style="margin-top:10px"><button type="button" data-a="pcancel">បោះបង់</button><button type="button" class="p" data-a="pgo"' + (add.length ? '' : ' disabled') + '>នាំចូល ' + add.length + ' Shipment</button></div>';
+    imp.rows = rows; imp.add = add;
+  }
+  async function impGo() {
+    const c = db(); if (!c) { uiAlert('សូម login ជាមុន'); return; }
+    const A = imp.add; if (!A.length) return;
+    if (!await uiConfirm('នាំចូល ' + A.length + ' Shipment (ចំនួនសរុប ' + fmt(A.reduce((a, r) => a + r.qty, 0)) + ') ទៅ Shipment តាម PO?', { title: 'នាំចូល PO', ok: 'នាំចូល', danger: false })) return;
+    const b = pdlg.querySelector('[data-a="pgo"]'); if (b) b.disabled = true;
+    for (let i = 0; i < A.length; i += 200) {
+      const r = await c.from(T).insert(A.slice(i, i + 200).map(x => x.rec));
+      if (r.error) { if (b) b.disabled = false; uiAlert('នាំចូលមិនបាន៖ ' + r.error.message + (i ? '\n(បាននាំចូលរួច ' + i + ' ជួរ)' : ''), { title: 'កំហុស' }); await load(); draw(); return; }
+    }
+    pdlg.close(); await load(); draw(); say('✔ នាំចូល ' + A.length + ' Shipment ពី Upload PO');
+  }
+  function pickPo() {
+    if (typeof XLSX === 'undefined') { uiAlert('មិនមាន library Excel (ត្រូវការអ៊ីនធឺណិត)'); return; }
+    if (!db()) { uiAlert('សូម login ជាមុន (Supabase មិនទាន់ភ្ជាប់)'); return; }
+    if (!pfile) {
+      pfile = document.createElement('input'); pfile.type = 'file'; pfile.accept = '.xlsx,.xls,.csv'; pfile.hidden = true;
+      pfile.onchange = async () => {
+        const f = pfile.files[0]; pfile.value = ''; if (!f) return;
+        try {
+          const wb = XLSX.read(new Uint8Array(await f.arrayBuffer()), { type: 'array' });
+          /* ជ្រើសសន្លឹកដែលមានក្បាលតារាង PO + ចំនួន ល្អបំផុត */
+          let best = null;
+          wb.SheetNames.forEach(sn => { const a = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' }), d = detect(a); if (!best || d.sc > best.sc) best = { sn, sc: d.sc }; });
+          imp = { wb, name: f.name, sheet: best ? best.sn : wb.SheetNames[0], def: 'planned', skip: true };
+          setSheet(); ensureImp(); impDraw(); pdlg.showModal();
+        } catch (e) { uiAlert('អានឯកសារមិនបាន៖ ' + e.message); }
+      };
+      document.body.appendChild(pfile);
+    }
+    pfile.click();
+  }
+
   /* ---------- បើក ---------- */
   function build() {
     css();
@@ -263,6 +416,7 @@
       else if (a === 'edit') openForm(b.dataset.id);
       else if (a === 'del') del(b.dataset.id);
       else if (a === 'xls') xls();
+      else if (a === 'upo') pickPo();
       else if (a === 'reload') load().then(draw);
     });
     dlg.addEventListener('input', e => {
