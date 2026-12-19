@@ -17,5 +17,5 @@ imgInit();
 addEventListener("resize",fitWrap);addEventListener("resize",dayPin);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitWrap);
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".lk,th.sr")){e.preventDefault();e.target.click()}});
-new MutationObserver(()=>requestAnimationFrame(()=>document.querySelectorAll(".lk:not([tabindex]),th.sr:not([tabindex])").forEach(e=>{e.tabIndex=0;e.setAttribute("role","button")}))).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(ms=>requestAnimationFrame(()=>{const S=".lk:not([tabindex]),th.sr:not([tabindex])",f=e=>{e.tabIndex=0;e.setAttribute("role","button")};ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches(S))f(n);if(n.querySelectorAll)n.querySelectorAll(S).forEach(f)}))})).observe(document.body,{childList:true,subtree:true});
 render();

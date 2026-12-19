@@ -27,7 +27,8 @@ function setPrev(){
 const UNDO=()=>prevOk?" · ចុច ត្រឡប់ ដើម្បីយកមកវិញ":"";
 const effC=r=>typeof effCS==="function"?effCS(r):{cut:r.cut,sew:r.sew,rb:null};
 const effN=(r,k)=>N(effC(r)[k]);
-function calc(r){
+function calc(r){if(_kc){let c=_kc.get(r);if(!c){c=calc0(r);_kc.set(r,c)}return c}return calc0(r)}
+function calc0(r){
  const days=N(r.days)>0?N(r.days):(N(r.daily)>0?Math.ceil(N(r.inq)/N(r.daily)):0);
  let fin=r.fin||"";
  if(!fin&&DRE.test(String(r.on||""))&&days){const d=new Date(r.on+"T00:00:00");let n=days-1,g=0;while(isOff(d)&&g++<400)d.setDate(d.getDate()+1);while(n>0){d.setDate(d.getDate()+1);if(!isOff(d))n--}fin=ymd(d)}
@@ -48,7 +49,9 @@ const df=v=>v==null?"–":(v>0?"+":"")+v.toLocaleString();
 const dcl=v=>v==null||v===0?"":v<0?"neg":"ok";
 const pf=v=>v==null?"–":Math.round(v)+"%";
 const pcc=v=>v==null?"":v>=100?"ok":"";
-const stat=r=>{if(PL[r.st])return r.st;const t=String(r.rem||"");return/\u7ed3\u675f|បញ្ចប់/.test(t)?"end":/\u6b63\u5728\u751f\u4ea7|កំពុងផលិត/.test(t)?"run":"oth"};
+let _kc=null,_sc=null; /* cache ក្នុងមួយ render (បើក/បិទដោយ render()) */
+const stat=r=>{if(_sc){let v=_sc.get(r);if(v===undefined){v=stat0(r);_sc.set(r,v)}return v}return stat0(r)};
+const stat0=r=>{if(PL[r.st])return r.st;const t=String(r.rem||"");return/\u7ed3\u675f|បញ្ចប់/.test(t)?"end":/\u6b63\u5728\u751f\u4ea7|កំពុងផលិត/.test(t)?"run":"oth"};
 function lateLv(r,k){
  k=k||calc(r);if(stat(r)==="end"||!k.fin)return 0;
  const n=Math.round((new Date(k.fin+"T00:00:00")-new Date(tod()+"T00:00:00"))/864e5);
